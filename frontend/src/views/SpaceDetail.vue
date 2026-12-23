@@ -59,16 +59,16 @@
           <template #header>
             <div class="doc-head">
               <span>文档列表 · {{ currentDirName }}</span>
-              <div>
-                <el-button :icon="Refresh" @click="loadDocs">刷新</el-button>
-                <el-button type="primary" :icon="Document" @click="showCreateDoc">新建文档</el-button>
+              <div class="doc-actions">
+                <el-button size="small" :icon="Refresh" @click="loadDocs">刷新</el-button>
+                <el-button size="small" type="primary" :icon="Document" @click="showCreateDoc">新建文档</el-button>
                 <el-upload
                   :show-file-list="false"
                   :before-upload="beforeUpload"
                   :auto-upload="true"
                   accept=".md,.txt,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx"
                 >
-                  <el-button type="success" :icon="Upload">上传文档</el-button>
+                  <el-button size="small" type="success" :icon="Upload">上传文档</el-button>
                 </el-upload>
               </div>
             </div>
@@ -148,7 +148,8 @@
 
     <!-- 成员管理 -->
     <el-dialog v-model="membersVisible" title="空间成员" width="520px">
-      <div v-if="canManage" class="add-member">
+      <p v-if="space?.visibility === 3" class="muted" style="margin: 0 0 12px">公开空间：企业内所有成员均可访问，无需单独添加。</p>
+      <div v-if="canManage && space?.visibility !== 3" class="add-member">
         <el-select
           v-model="newMemberId"
           filterable
@@ -171,7 +172,7 @@
             <el-tag size="small">{{ row.role === 'OWNER' ? '空间主' : row.role === 'ADMIN' ? '管理员' : '成员' }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="100" v-if="canManage">
+        <el-table-column label="操作" width="100" v-if="canManage && space?.visibility !== 3">
           <template #default="{ row }">
             <el-button v-if="row.id !== space?.ownerId" link type="danger" @click="removeMember(row.id)">移除</el-button>
           </template>
@@ -467,7 +468,9 @@ watch(() => route.fullPath, () => {
 .node-label { flex: 1; }
 .op { cursor: pointer; opacity: 0.5; }
 .op:hover { opacity: 1; }
-.doc-head { display: flex; justify-content: space-between; align-items: center; }
+.doc-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.doc-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+.doc-actions .el-button + .el-button { margin-left: 0; }
 .pager { margin-top: 16px; justify-content: flex-end; display: flex; }
 .add-member { display: flex; gap: 8px; align-items: center; }
 </style>

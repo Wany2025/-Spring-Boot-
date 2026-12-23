@@ -80,11 +80,28 @@ public class SearchService {
 
     public PageResult<SearchHitVO> search(SearchRequest req, Long userId, String role) {
         Set<Long> accessible = permissionService.getAccessibleDocIds(userId, role);
-        List<ChunkHitVO> chunks = retrieveChunks(req.getKeyword(), accessible, 200);
+        if (accessible.isEmpty()) {
+            return PageResult.of(List.of(), req.getPage(), req.getSize());
+        }
+
+        List<ChunkHitVO> bm25Only = elasticsearchService.bm25Search(req.getKeyword(), accessible, 100);
+        Set<Long> matchedDocIds = bm25Only.stream().map(ChunkHitVO::getDocId).collect(Collectors.toSet());
+        if (matchedDocIds.isEmpty()) {
+            return PageResult.of(List.of(), req.getPage(), req.getSize());
+        }
+
+        List<ChunkHitVO> chunks = retrieveChunks(req.getKeyword(), accessible, 50);
 
         Map<Long, ChunkHitVO> bestByDoc = new LinkedHashMap<>();
         for (ChunkHitVO c : chunks) {
+            if (!matchedDocIds.contains(c.getDocId())) continue;
             bestByDoc.merge(c.getDocId(), c, (a, b) -> a.getScore() >= b.getScore() ? a : b);
+        }
+        if (bestByDoc.isEmpty()) {
+            Map<Long, ChunkHitVO> fallback = bm25Only.stream()
+                    .filter(c -> matchedDocIds.contains(c.getDocId()))
+                    .collect(Collectors.toMap(ChunkHitVO::getDocId, c -> c, (a, b) -> a.getScore() >= b.getScore() ? a : b, LinkedHashMap::new));
+            bestByDoc.putAll(fallback);
         }
         if (bestByDoc.isEmpty()) {
             return PageResult.of(List.of(), req.getPage(), req.getSize());

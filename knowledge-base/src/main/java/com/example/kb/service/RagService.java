@@ -93,10 +93,15 @@ public class RagService {
                         confidence = BigDecimal.valueOf(0.1);
                     }
                 } else {
-                    answer = parsed.answer;
+                    answer = cleanAnswerText(parsed.answer);
                     // 如果 LLM 给的 confidence 太低（但 answer 有效），兜底
                     if (parsed.confidence.doubleValue() < 0.3) {
                         confidence = BigDecimal.valueOf(0.6);
+                    }
+                    // 关键兜底：小模型经常把引用信息写进 answer 文本而不填 citations 数组，
+                    // 导致前端引用卡片不显示。这里只要 citations 为空，就用检索到的 top chunks 自动补全
+                    if (citations == null || citations.isEmpty()) {
+                        citations = autoFillCitations(chunks);
                     }
                 }
             } catch (Exception e) {
@@ -116,6 +121,45 @@ public class RagService {
         vo.setCitations(citations);
         vo.setConfidence(confidence);
         return vo;
+    }
+
+    /**
+     * 小模型常把引用信息（citations / 来源 / doc_id 等）当作文字塞进 answer，
+     * 把这部分噪音剥掉，只保留真正的回答正文。
+     */
+    private String cleanAnswerText(String answer) {
+        if (answer == null) return "";
+        String s = answer.trim();
+        // 剥离 "citations:" 及其后的内容（模型常把引用 JSON 写在 answer 末尾）
+        int idx = s.toLowerCase().indexOf("citations");
+        if (idx > 0) {
+            // 只在 citations 后面跟冒号/换行 时才认为是误塞的，避免误伤正文里正常提到"引用"的地方
+            String tail = s.substring(idx).replaceAll("\\s+", " ");
+            if (tail.startsWith("citations:") || tail.startsWith("citations：") || tail.startsWith("citations [")) {
+                s = s.substring(0, idx).trim();
+            }
+        }
+        return s;
+    }
+
+    /**
+     * 当 LLM 没有输出有效 citations 数组时，用检索到的 top chunks 自动补全引用列表。
+     * 引用素材来自真实检索结果，不会瞎编；取前 5 条足够展示。
+     */
+    private List<CitationVO> autoFillCitations(List<ChunkHitVO> chunks) {
+        List<CitationVO> list = new ArrayList<>();
+        for (ChunkHitVO c : chunks) {
+            if (list.size() >= 5) break;
+            CitationVO vo = new CitationVO();
+            vo.setDocId(c.getDocId());
+            vo.setDocTitle(c.getDocTitle());
+            vo.setChunkIndex(c.getChunkIndex());
+            // quote 取 chunkText 前 80 字，避免引用卡片过长
+            String t = c.getChunkText();
+            vo.setQuote(t != null && t.length() > 80 ? t.substring(0, 80) + "..." : t);
+            list.add(vo);
+        }
+        return list;
     }
 
     private String buildContext(List<ChunkHitVO> chunks) {

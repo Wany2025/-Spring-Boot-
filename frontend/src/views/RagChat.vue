@@ -65,7 +65,11 @@
 
         <div v-if="asking" class="msg assistant">
           <el-avatar :size="32" class="ava-assistant">AI</el-avatar>
-          <div class="msg-body"><el-icon class="is-loading"><Loading /></el-icon> 正在检索知识库并生成回答...</div>
+          <div class="msg-body waiting-box">
+            <el-icon class="is-loading"><Loading /></el-icon>
+            <span class="waiting-text">正在检索知识库并生成回答{{ dots }}</span>
+            <span class="waiting-time">已等待 {{ elapsed }} 秒</span>
+          </div>
         </div>
       </div>
 
@@ -85,7 +89,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, nextTick, onMounted } from 'vue'
+import { ref, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, ChatDotRound, Delete, MagicStick, Document, Loading, Promotion } from '@element-plus/icons-vue'
@@ -101,6 +105,30 @@ const question = ref('')
 const asking = ref(false)
 const loadingConv = ref(false)
 const msgBox = ref<HTMLElement>()
+
+// 等待提示用：实时秒数 + 跳动的省略号
+const elapsed = ref(0)
+const dots = ref('')
+let waitTimer: number | undefined
+let dotTimer: number | undefined
+
+function startWaitTimer() {
+  stopWaitTimer()
+  elapsed.value = 0
+  dots.value = ''
+  waitTimer = window.setInterval(() => {
+    elapsed.value += 1
+  }, 1000)
+  let dotCount = 0
+  dotTimer = window.setInterval(() => {
+    dotCount = (dotCount + 1) % 4
+    dots.value = '.'.repeat(dotCount)
+  }, 400)
+}
+function stopWaitTimer() {
+  if (waitTimer) { clearInterval(waitTimer); waitTimer = undefined }
+  if (dotTimer) { clearInterval(dotTimer); dotTimer = undefined }
+}
 
 const suggestions = ['如何申请报销？', '公司年假政策是什么？', '新员工入职流程']
 
@@ -160,6 +188,7 @@ async function send() {
   messages.value.push(userMsg)
   question.value = ''
   asking.value = true
+  startWaitTimer()
   scrollBottom()
   try {
     const res = await ragApi.ask({ conversationId: currentId.value || undefined, question: q })
@@ -172,6 +201,7 @@ async function send() {
     // error already shown by interceptor
   } finally {
     asking.value = false
+    stopWaitTimer()
     scrollBottom()
   }
 }
@@ -183,6 +213,7 @@ function scrollBottom() {
 }
 
 onMounted(loadConversations)
+onUnmounted(stopWaitTimer)
 </script>
 
 <style scoped>
@@ -244,6 +275,26 @@ onMounted(loadConversations)
   text-align: left;
 }
 .msg.user .msg-content { background: var(--kb-primary-soft); border-color: transparent; }
+.waiting-box {
+  background: var(--kb-surface);
+  padding: 10px 16px;
+  border: 1px solid var(--kb-border);
+  border-radius: var(--kb-radius);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--kb-muted);
+  font-size: 13px;
+}
+.waiting-time {
+  margin-left: 4px;
+  padding: 1px 8px;
+  background: var(--kb-primary-soft);
+  color: var(--kb-primary);
+  border-radius: 10px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
 .citations { margin-top: 8px; background: var(--kb-surface); border: 1px solid var(--kb-border); border-radius: var(--kb-radius-sm); padding: 10px; text-align: left; }
 .cit-title { font-size: 12px; color: var(--kb-primary); font-weight: 600; margin-bottom: 6px; }
 .cit-item { font-size: 13px; color: var(--kb-text); cursor: pointer; padding: 3px 0; display: flex; gap: 6px; align-items: center; }

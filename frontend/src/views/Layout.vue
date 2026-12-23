@@ -1,6 +1,6 @@
 <template>
   <div class="app-shell">
-    <aside class="sidebar">
+    <aside class="sidebar" :class="{ collapsed }">
       <router-link to="/spaces" class="brand">
         <span class="brand-mark"><el-icon :size="20"><Collection /></el-icon></span>
         <span class="brand-text">
@@ -20,7 +20,6 @@
         >
           <el-icon :size="18"><component :is="item.icon" /></el-icon>
           <span>{{ item.label }}</span>
-          <span v-if="item.path === '/rag'" class="nav-dot" />
         </router-link>
       </nav>
 
@@ -36,6 +35,12 @@
     <div class="main-shell">
       <header class="topbar">
         <div class="crumb">
+          <el-button
+            link
+            class="collapse-btn"
+            :icon="collapsed ? Expand : Fold"
+            @click="toggleCollapse"
+          />
           <span class="crumb-root">{{ sectionName }}</span>
           <el-icon :size="12"><ArrowRight /></el-icon>
           <span class="crumb-current">{{ pageName }}</span>
@@ -85,7 +90,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   Collection, FolderOpened, ChatDotRound, Search, Lock,
-  ArrowRight, ArrowDown, SwitchButton
+  ArrowRight, ArrowDown, SwitchButton, Fold, Expand
 } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 
@@ -93,6 +98,12 @@ const route = useRoute()
 const router = useRouter()
 const store = useUserStore()
 store.restoreUser()
+
+const collapsed = ref(localStorage.getItem('kb_side_collapsed') === '1')
+function toggleCollapse() {
+  collapsed.value = !collapsed.value
+  localStorage.setItem('kb_side_collapsed', collapsed.value ? '1' : '0')
+}
 
 const navItems = [
   { path: '/spaces', label: '知识空间', icon: FolderOpened },
@@ -158,85 +169,101 @@ async function onCommand(cmd: string) {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  background: #1d2140;
-  color: #fff;
-  padding: 0 14px;
+  background: var(--kb-shell);
+  color: var(--kb-shell-text);
+  padding: 0 var(--space-3);
+  border-right: 1px solid var(--kb-shell-line);
+  transition: width var(--dur-base) var(--ease-standard),
+    padding var(--dur-base) var(--ease-standard);
 }
+.sidebar.collapsed { width: 64px; padding: 0 var(--space-2); }
+.sidebar.collapsed .brand-text,
+.sidebar.collapsed .nav-label,
+.sidebar.collapsed .nav-item span,
+.sidebar.collapsed .side-foot { display: none; }
+.sidebar.collapsed .brand { justify-content: center; padding: 0; }
+.sidebar.collapsed .nav-item { justify-content: center; padding: 0; }
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   height: var(--app-header-h);
-  padding: 0 8px;
-  color: #fff;
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--kb-shell-line);
 }
 .brand-mark {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--kb-radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #6d63f5, #4f46e5);
-  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.45);
+  color: var(--kb-shell-accent);
+  background: var(--kb-shell-alt);
+  border: 1px solid var(--kb-shell-line);
 }
-.brand-text { display: flex; flex-direction: column; line-height: 1.25; }
-.brand-text strong { font-size: 17px; font-weight: 600; letter-spacing: 1px; }
-.brand-text small { font-size: 10px; color: #9ea5c9; letter-spacing: 0.4px; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.35; }
+.brand-text strong { font-size: var(--type-subtitle); font-weight: 600; letter-spacing: 0.5px; }
+.brand-text small { font-size: var(--type-caption); color: var(--kb-shell-muted); }
 
-.side-nav { flex: 1; padding-top: 18px; }
+.side-nav { flex: 1; padding-top: var(--space-5); }
 .nav-label {
-  font-size: 11px;
-  color: #858db8;
+  font-size: var(--type-caption);
+  color: var(--kb-shell-muted);
   letter-spacing: 1px;
-  padding: 0 12px;
-  margin-bottom: 10px;
+  padding: 0 var(--space-3);
+  margin-bottom: var(--space-2);
 }
 .nav-item {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   height: 44px;
-  padding: 0 12px;
-  margin-bottom: 4px;
+  padding: 0 var(--space-3);
+  margin-bottom: var(--space-1);
   border-radius: var(--kb-radius-sm);
-  color: #c3c8e0;
-  font-size: 14px;
-  transition: background 0.18s, color 0.18s;
+  color: var(--kb-shell-muted);
+  font-size: var(--type-body);
+  transition: background var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
 }
-.nav-item:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
-.nav-item.active { background: rgba(109, 99, 245, 0.22); color: #fff; font-weight: 500; }
+.nav-item:hover { background: var(--kb-shell-alt); color: var(--kb-shell-text); }
+.nav-item.active {
+  background: var(--kb-shell-alt);
+  color: var(--kb-shell-text);
+  font-weight: 600;
+}
 .nav-item.active::before {
   content: '';
   position: absolute;
   left: 0;
-  top: 11px;
-  bottom: 11px;
-  width: 3px;
-  border-radius: 3px;
-  background: #8b83ff;
+  top: 12px;
+  bottom: 12px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--kb-shell-accent);
 }
-.nav-dot {
-  margin-left: auto;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #6ee7b7;
-}
+.nav-item:focus-visible { outline-color: var(--kb-shell-accent); }
 
-.side-foot { padding: 0 8px 18px; }
+.side-foot { padding: 0 var(--space-2) var(--space-5); }
 .side-note {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--kb-shell-line);
   border-radius: var(--kb-radius-sm);
-  background: rgba(255, 255, 255, 0.06);
-  color: #b8bfdd;
-  font-size: 12px;
+  color: var(--kb-shell-muted);
+  font-size: var(--type-caption);
+  line-height: 1.5;
 }
-.side-version { margin-top: 12px; padding: 0 4px; font-size: 11px; color: #6f779e; }
+.side-version {
+  margin-top: var(--space-3);
+  padding: 0 var(--space-1);
+  font-size: var(--type-caption);
+  color: var(--kb-shell-muted);
+}
 
 .main-shell { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .topbar {
@@ -245,21 +272,28 @@ async function onCommand(cmd: string) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: 0 28px;
+  gap: var(--space-5);
+  padding: 0 var(--space-6);
   background: var(--kb-surface);
   border-bottom: 1px solid var(--kb-border);
 }
-.crumb { display: flex; align-items: center; gap: 8px; font-size: 13px; white-space: nowrap; }
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-label);
+  white-space: nowrap;
+}
+.collapse-btn { font-size: 18px; color: var(--kb-muted); }
 .crumb-root { color: var(--kb-muted); }
 .crumb-current { color: var(--kb-ink); font-weight: 500; }
-.top-actions { display: flex; align-items: center; gap: 20px; }
+.top-actions { display: flex; align-items: center; gap: var(--space-5); }
 .global-search { width: 280px; }
-.user-chip { display: flex; align-items: center; gap: 10px; cursor: pointer; outline: none; }
+.user-chip { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; outline: none; }
 .avatar { background: var(--kb-primary); color: #fff; font-weight: 600; }
-.user-meta { display: flex; flex-direction: column; line-height: 1.3; }
-.user-meta strong { font-size: 13px; font-weight: 500; color: var(--kb-ink); }
-.user-meta small { font-size: 11px; color: var(--kb-muted); }
+.user-meta { display: flex; flex-direction: column; line-height: 1.35; }
+.user-meta strong { font-size: var(--type-label); font-weight: 500; color: var(--kb-ink); }
+.user-meta small { font-size: var(--type-caption); color: var(--kb-muted); }
 
 .content {
   flex: 1;
@@ -269,7 +303,7 @@ async function onCommand(cmd: string) {
 }
 
 @media (max-width: 900px) {
-  .sidebar { width: 64px; padding: 0 8px; }
+  .sidebar { width: 64px; padding: 0 var(--space-2); }
   .brand-text, .nav-label, .nav-item span, .side-foot { display: none; }
   .brand { justify-content: center; padding: 0; }
   .nav-item { justify-content: center; padding: 0; }

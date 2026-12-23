@@ -91,6 +91,10 @@ public class SpaceService {
     public List<UserVO> members(Long spaceId, Long userId, String role) {
         Space s = requireSpace(spaceId);
         permissionService.checkCanReadSpace(userId, role, s);
+        if (VisibilityEnum.PUBLIC.getCode() == s.getVisibility()) {
+            return userMapper.selectList(new LambdaQueryWrapper<User>().eq(User::getStatus, 1))
+                    .stream().map(AuthService::toVO).collect(Collectors.toList());
+        }
         Set<Long> uids = spaceMemberMapper.selectList(
                         new LambdaQueryWrapper<SpaceMember>().eq(SpaceMember::getSpaceId, spaceId))
                 .stream().map(SpaceMember::getUserId).collect(Collectors.toSet());
@@ -136,9 +140,18 @@ public class SpaceService {
         BeanUtils.copyProperties(s, vo);
         User owner = userMapper.selectById(s.getOwnerId());
         vo.setOwnerName(owner != null ? owner.getRealName() : null);
-        Long mc = spaceMemberMapper.selectCount(
-                new LambdaQueryWrapper<SpaceMember>().eq(SpaceMember::getSpaceId, s.getId()));
-        vo.setMemberCount(mc == null ? 0L : mc);
+        long mc;
+        if (VisibilityEnum.PUBLIC.getCode() == s.getVisibility()) {
+            Long total = userMapper.selectCount(new LambdaQueryWrapper<User>().eq(User::getStatus, 1));
+            mc = total == null ? 0L : total;
+        } else {
+            Set<Long> memberUserIds = spaceMemberMapper.selectList(
+                            new LambdaQueryWrapper<SpaceMember>().eq(SpaceMember::getSpaceId, s.getId()))
+                    .stream().map(SpaceMember::getUserId).collect(Collectors.toSet());
+            mc = memberUserIds.size();
+            if (!memberUserIds.contains(s.getOwnerId())) mc += 1;
+        }
+        vo.setMemberCount(mc);
         Long dc = documentMapper.selectCount(
                 new LambdaQueryWrapper<Document>().eq(Document::getSpaceId, s.getId()));
         vo.setDocCount(dc == null ? 0L : dc);

@@ -1,46 +1,34 @@
 <template>
   <div class="auth-page">
     <section class="brand-pane">
-      <div class="brand-glow" />
-      <svg class="brand-grid" viewBox="0 0 600 600" aria-hidden="true">
-        <defs>
-          <pattern id="grid" width="42" height="42" patternUnits="userSpaceOnUse">
-            <path d="M42 0H0V42" fill="none" stroke="rgba(255,255,255,0.055)" stroke-width="1" />
-          </pattern>
-        </defs>
-        <rect width="600" height="600" fill="url(#grid)" />
-        <circle cx="470" cy="180" r="150" fill="none" stroke="rgba(255,255,255,0.09)" />
-        <circle cx="470" cy="180" r="105" fill="none" stroke="rgba(255,255,255,0.07)" />
-        <circle cx="470" cy="180" r="60" fill="none" stroke="rgba(255,255,255,0.06)" />
-      </svg>
-
       <div class="brand-inner">
         <div class="brand-top">
-          <span class="brand-mark"><el-icon :size="20"><Collection /></el-icon></span>
+          <span class="brand-mark"><el-icon :size="19"><Collection /></el-icon></span>
           <span class="brand-name">知库 <small>Enterprise knowledge base</small></span>
         </div>
 
         <div class="brand-copy">
-          <div class="eyebrow">企业级智能知识平台</div>
-          <h1>让知识<br />找得到、问得准、管得住</h1>
+          <div class="eyebrow"><span class="rule" />企业级智能知识平台</div>
+          <h1>让知识找得到、<br />问得准、管得住</h1>
           <p>统一沉淀文档，混合检索召回，基于权限范围生成带引用的答案。</p>
 
           <div class="feature-list">
-            <div class="feature" v-for="f in features" :key="f.title">
-              <span class="feature-icon"><el-icon :size="17"><component :is="f.icon" /></el-icon></span>
+            <div class="feature" v-for="(f, i) in features" :key="f.title">
+              <span class="feature-no">{{ String(i + 1).padStart(2, '0') }}</span>
               <span class="feature-text">
                 <strong>{{ f.title }}</strong>
                 <small>{{ f.desc }}</small>
               </span>
             </div>
           </div>
-        </div>
 
-        <div class="mock-card">
-          <div class="mock-line wide" />
-          <div class="mock-line" />
-          <div class="mock-line short" />
-          <div class="mock-hit"><el-icon :size="14"><Search /></el-icon> 已检索到 3 条相关片段</div>
+          <div class="mock-card">
+            <div class="mock-head"><el-icon :size="14"><Search /></el-icon> 检索结果示意</div>
+            <div class="mock-line wide" />
+            <div class="mock-line" />
+            <div class="mock-line short" />
+            <div class="mock-hit">权限范围内命中 3 条相关片段</div>
+          </div>
         </div>
 
         <div class="brand-bottom">© 2026 企业智能知识库系统 · 毕业设计 MVP</div>
@@ -49,6 +37,11 @@
 
     <section class="form-pane">
       <div class="form-box">
+        <div class="form-mobile-brand">
+          <span class="brand-mark"><el-icon :size="18"><Collection /></el-icon></span>
+          <strong>知库</strong>
+        </div>
+
         <div class="form-head">
           <h2>{{ activeTab === 'login' ? '欢迎回来' : '创建账号' }}</h2>
           <p>{{ activeTab === 'login' ? '登录后继续访问你的知识空间' : '注册后可使用知识库与智能问答' }}</p>
@@ -127,7 +120,7 @@ import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import {
-  User, Lock, Avatar, Message, Collection, Search, FolderOpened, MagicStick
+  User, Lock, Avatar, Message, Collection, Search
 } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 
@@ -135,9 +128,9 @@ const router = useRouter()
 const store = useUserStore()
 
 const features = [
-  { title: '统一沉淀', desc: '上传解析、在线编辑、版本留痕', icon: FolderOpened },
-  { title: '混合检索', desc: '关键词 BM25 + 语义向量融合', icon: Search },
-  { title: '可信问答', desc: '权限过滤、片段引用、知识不足兜底', icon: MagicStick }
+  { title: '统一沉淀', desc: '上传解析、在线编辑、版本留痕' },
+  { title: '混合检索', desc: '关键词 BM25 + 语义向量融合' },
+  { title: '可信问答', desc: '权限过滤、片段引用、知识不足兜底' }
 ]
 const demos = [
   { user: 'admin', role: '管理员' },
@@ -204,98 +197,135 @@ async function onRegister() {
 <style scoped>
 .auth-page { display: flex; height: 100vh; overflow: hidden; }
 
+/* 左：素净深色品牌面，靠留白与细线建立层级 */
 .brand-pane {
   position: relative;
   flex: 1 1 52%;
   min-width: 0;
-  background: linear-gradient(150deg, #1d2140 0%, #2b2a6b 55%, #3f3aa0 100%);
-  color: #fff;
-  overflow: hidden;
+  background: var(--kb-shell);
+  color: var(--kb-shell-text);
+  overflow-y: auto;
 }
-.brand-glow {
-  position: absolute;
-  width: 560px;
-  height: 560px;
-  right: -180px;
-  top: -160px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(129, 118, 255, 0.42), transparent 65%);
-}
-.brand-grid { position: absolute; inset: 0; width: 100%; height: 100%; }
 .brand-inner {
   position: relative;
-  height: 100%;
-  padding: 40px 56px 32px;
+  min-height: 100%;
+  max-width: 600px;
+  padding: var(--space-10) var(--space-12) var(--space-8);
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
 }
-.brand-top { display: flex; align-items: center; gap: 12px; }
+.brand-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: var(--space-6);
+  border-bottom: 1px solid var(--kb-shell-line);
+}
 .brand-mark {
-  width: 38px; height: 38px; border-radius: 11px;
-  display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #7c72ff, #564bec);
-  box-shadow: 0 8px 22px rgba(79, 70, 229, 0.5);
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: var(--kb-radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--kb-shell-accent);
+  background: var(--kb-shell-alt);
+  border: 1px solid var(--kb-shell-line);
 }
-.brand-name { font-size: 18px; font-weight: 600; letter-spacing: 1px; display: flex; flex-direction: column; }
-.brand-name small { font-size: 10px; font-weight: 400; letter-spacing: 0.5px; color: #a8aee0; margin-top: 2px; }
-
-.brand-copy { margin-top: auto; max-width: 460px; }
-.eyebrow {
-  display: inline-block;
-  font-size: 11px;
-  letter-spacing: 2px;
-  color: #b9b5ff;
-  border: 1px solid rgba(185, 181, 255, 0.35);
-  border-radius: 20px;
-  padding: 5px 12px;
-  margin-bottom: 22px;
-}
-.brand-copy h1 {
-  font-size: 38px;
+.brand-name {
+  display: flex;
+  flex-direction: column;
   line-height: 1.35;
+  font-size: var(--type-subtitle);
   font-weight: 600;
-  letter-spacing: 1px;
-  margin: 0 0 16px;
+  letter-spacing: 0.5px;
 }
-.brand-copy p { font-size: 14px; line-height: 1.8; color: #c3c6e8; margin: 0; max-width: 400px; }
+.brand-name small { font-size: var(--type-caption); font-weight: 400; color: var(--kb-shell-muted); }
 
-.feature-list { margin-top: 34px; display: flex; flex-direction: column; gap: 18px; }
-.feature { display: flex; align-items: center; gap: 14px; }
-.feature-icon {
-  width: 34px; height: 34px; flex-shrink: 0;
-  border-radius: 9px;
-  display: flex; align-items: center; justify-content: center;
-  background: rgba(255, 255, 255, 0.11);
-  color: #cfcaff;
+.brand-copy { margin-top: auto; margin-bottom: auto; padding: var(--space-10) 0; }
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--type-caption);
+  letter-spacing: 2px;
+  color: var(--kb-shell-accent);
+  margin-bottom: var(--space-6);
 }
-.feature-text { display: flex; flex-direction: column; gap: 3px; }
-.feature-text strong { font-size: 14px; font-weight: 500; }
-.feature-text small { font-size: 12px; color: #a9afd8; }
+.rule { width: 28px; height: 1px; background: var(--kb-shell-accent); }
+.brand-copy h1 {
+  font-size: var(--type-display);
+  line-height: 1.45;
+  font-weight: 600;
+  margin: 0 0 var(--space-4);
+}
+.brand-copy p {
+  font-size: var(--type-body);
+  line-height: 1.8;
+  color: var(--kb-shell-muted);
+  margin: 0;
+  max-width: 400px;
+}
+
+.feature-list {
+  margin-top: var(--space-8);
+  border-top: 1px solid var(--kb-shell-line);
+}
+.feature {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-5);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--kb-shell-line);
+}
+.feature-no {
+  width: 24px;
+  flex-shrink: 0;
+  font-size: var(--type-caption);
+  line-height: 1.8;
+  letter-spacing: 1px;
+  color: var(--kb-shell-accent);
+  font-variant-numeric: tabular-nums;
+}
+.feature-text { display: flex; flex-direction: column; gap: 2px; }
+.feature-text strong { font-size: var(--type-body); font-weight: 500; color: var(--kb-shell-text); }
+.feature-text small { font-size: var(--type-caption); color: var(--kb-shell-muted); }
 
 .mock-card {
-  position: absolute;
-  right: 46px;
-  bottom: 96px;
-  width: 210px;
-  padding: 16px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.09);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(6px);
+  width: 260px;
+  max-width: 100%;
+  margin-top: var(--space-8);
+  padding: var(--space-4);
+  border: 1px solid var(--kb-shell-line);
+  border-radius: var(--kb-radius);
+  background: rgba(255, 255, 255, 0.02);
 }
-.mock-line { height: 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.2); margin-bottom: 9px; }
+.mock-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--kb-shell-line);
+  margin-bottom: var(--space-3);
+  font-size: var(--type-caption);
+  color: var(--kb-shell-accent);
+}
+.mock-line { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.14); margin-bottom: var(--space-2); }
 .mock-line.wide { width: 90%; }
 .mock-line:not(.wide):not(.short) { width: 70%; }
 .mock-line.short { width: 45%; }
 .mock-hit {
-  margin-top: 14px; padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  display: flex; align-items: center; gap: 6px;
-  font-size: 11px; color: #d5d2ff;
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--kb-shell-line);
+  font-size: var(--type-caption);
+  color: var(--kb-shell-muted);
 }
-.brand-bottom { margin-top: auto; padding-top: 28px; font-size: 11px; color: #868ec4; }
+.brand-bottom { font-size: var(--type-caption); color: var(--kb-shell-muted); }
 
+/* 右：表单 */
 .form-pane {
   flex: 0 0 48%;
   background: var(--kb-surface);
@@ -303,83 +333,120 @@ async function onRegister() {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 40px;
+  padding: var(--space-10);
   box-sizing: border-box;
+  overflow-y: auto;
 }
 .form-box { width: 100%; max-width: 380px; }
-.form-head h2 { margin: 0; font-size: 26px; font-weight: 600; color: var(--kb-ink); letter-spacing: -0.4px; }
-.form-head p { margin: 8px 0 0; font-size: 13px; color: var(--kb-muted); }
+.form-mobile-brand { display: none; }
+.form-head h2 {
+  margin: 0;
+  font-size: var(--type-headline);
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--kb-ink);
+}
+.form-head p { margin: var(--space-2) 0 0; font-size: var(--type-label); color: var(--kb-muted); }
 
 .switcher {
   display: flex;
-  gap: 4px;
-  padding: 4px;
-  margin: 28px 0 24px;
-  background: var(--kb-bg);
-  border: 1px solid var(--kb-border);
-  border-radius: 10px;
+  gap: var(--space-6);
+  margin: var(--space-8) 0 var(--space-6);
+  border-bottom: 1px solid var(--kb-border);
 }
 .switcher button {
-  flex: 1;
-  height: 36px;
+  position: relative;
+  height: 40px;
+  padding: 0 2px;
   border: 0;
-  border-radius: 7px;
   background: transparent;
   color: var(--kb-muted);
-  font-size: 14px;
+  font-size: var(--type-body);
   font-family: inherit;
   cursor: pointer;
-  transition: all 0.18s;
+  transition: color var(--dur-fast) var(--ease-standard);
 }
-.switcher button.on {
-  background: var(--kb-surface);
-  color: var(--kb-primary);
-  font-weight: 600;
-  box-shadow: 0 1px 4px rgba(27, 30, 43, 0.09);
+.switcher button:hover { color: var(--kb-ink); }
+.switcher button.on { color: var(--kb-primary); font-weight: 600; }
+.switcher button.on::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--kb-primary);
 }
 
-.auth-form :deep(.el-form-item) { margin-bottom: 18px; }
-.auth-form :deep(.el-input__wrapper) { padding: 2px 12px; }
+.auth-form :deep(.el-form-item) { margin-bottom: var(--space-4); }
+.auth-form :deep(.el-input__wrapper) { padding: 2px var(--space-3); min-height: 44px; }
 .submit-btn {
   width: 100%;
   height: 44px;
-  margin-top: 6px;
-  font-size: 15px;
+  margin-top: var(--space-2);
+  font-size: var(--type-subtitle);
+  font-weight: 600;
   letter-spacing: 2px;
-  background: linear-gradient(135deg, #6157ec, #4f46e5);
+  background: var(--kb-primary);
   border: none;
-  box-shadow: 0 8px 18px rgba(79, 70, 229, 0.24);
+  box-shadow: none;
 }
-.submit-btn:hover { background: linear-gradient(135deg, #564bec, #4338ca); }
+.submit-btn.el-button:hover { background: var(--kb-primary-hover); }
+.submit-btn:active { transform: scale(0.985); }
 
 .demo-box {
-  margin-top: 28px;
-  padding: 14px 16px;
-  border: 1px dashed var(--kb-border);
+  margin-top: var(--space-8);
+  padding: var(--space-4);
+  border: 1px solid var(--kb-border);
   border-radius: var(--kb-radius);
-  background: var(--kb-bg);
+  background: var(--kb-surface-alt);
 }
-.demo-title { font-size: 12px; color: var(--kb-text); font-weight: 500; margin-bottom: 10px; }
-.demo-title span { color: var(--kb-muted); font-weight: 400; margin-left: 6px; }
-.demo-list { display: flex; gap: 8px; }
+.demo-title { font-size: var(--type-caption); color: var(--kb-text); font-weight: 600; margin-bottom: var(--space-3); }
+.demo-title span { color: var(--kb-muted); font-weight: 400; margin-left: var(--space-2); }
+.demo-list { display: flex; gap: var(--space-2); }
 .demo-list button {
   flex: 1;
-  padding: 8px 6px;
+  min-height: 44px;
+  padding: var(--space-2);
   border: 1px solid var(--kb-border);
   border-radius: var(--kb-radius-sm);
   background: var(--kb-surface);
-  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
   font-family: inherit;
   cursor: pointer;
-  transition: all 0.18s;
+  transition: border-color var(--dur-fast) var(--ease-standard),
+    background var(--dur-fast) var(--ease-standard),
+    transform var(--dur-fast) var(--ease-standard);
 }
-.demo-list button:hover { border-color: var(--kb-primary); background: var(--kb-primary-soft); }
-.demo-list strong { font-size: 12px; color: var(--kb-ink); }
-.demo-list small { font-size: 10px; color: var(--kb-muted); }
-.form-foot { margin-top: 32px; font-size: 12px; color: #a9adbd; }
+.demo-list button:hover { border-color: var(--kb-primary-light-5); background: var(--kb-primary-soft); }
+.demo-list button:active { transform: scale(0.97); }
+.demo-list strong { font-size: var(--type-caption); color: var(--kb-ink); font-weight: 600; }
+.demo-list small { font-size: var(--type-caption); color: var(--kb-muted); }
+.form-foot { margin-top: var(--space-8); font-size: var(--type-caption); color: var(--kb-faint); }
 
 @media (max-width: 960px) {
   .brand-pane { display: none; }
   .form-pane { flex: 1 1 100%; }
+  .form-mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-10);
+  }
+  .form-mobile-brand strong { font-size: var(--type-subtitle); font-weight: 600; color: var(--kb-ink); }
+  .form-mobile-brand .brand-mark {
+    color: var(--kb-primary);
+    background: var(--kb-primary-soft);
+    border-color: var(--kb-border);
+  }
+}
+
+@media (max-height: 780px) {
+  .mock-card { display: none; }
+  .brand-copy { padding: var(--space-6) 0; }
 }
 </style>

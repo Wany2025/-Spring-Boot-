@@ -124,7 +124,7 @@ function goBack() {
 }
 .meta-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 .crumb { color: var(--kb-muted); font-size: 13px; }
-.doc-title { font-size: 26px; margin: 8px 0; color: var(--kb-ink); font-weight: 600; }
+.doc-title { font-size: var(--type-headline); margin: 8px 0; color: var(--kb-ink); font-weight: 600; }
 .doc-meta {
   color: var(--kb-muted); font-size: 13px;
   display: flex; gap: 16px; align-items: center; flex-wrap: wrap;

@@ -128,12 +128,14 @@ function visType(v: number): 'danger' | 'warning' | 'success' {
   cursor: pointer;
   height: 172px;
   box-sizing: border-box;
-  transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+  transition: transform var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
 }
 .space-card:hover {
-  transform: translateY(-3px);
+  transform: translateY(-2px);
   border-color: var(--kb-primary-light-5);
-  box-shadow: 0 10px 26px rgba(79, 70, 229, 0.12);
+  box-shadow: var(--kb-shadow-hover);
 }
 .card-head {
   display: flex;
@@ -152,7 +154,7 @@ function visType(v: number): 'danger' | 'warning' | 'success' {
   color: var(--kb-primary);
 }
 .card-title {
-  font-size: 16px;
+  font-size: var(--type-subtitle);
   font-weight: 600;
   color: var(--kb-ink);
   margin-bottom: 6px;
