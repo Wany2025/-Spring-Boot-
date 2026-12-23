@@ -1,5 +1,5 @@
 <template>
-  <div class="detail-page page-container" v-loading="loading">
+  <div class="detail-page app-page" v-loading="loading">
     <div class="detail-layout" v-if="doc">
       <div class="content-card">
         <div class="meta-top">
@@ -8,9 +8,9 @@
         </div>
         <h1 class="doc-title">{{ doc.title }}</h1>
         <div class="doc-meta">
-          <span>👤 {{ doc.creatorName }}</span>
-          <span>🕒 {{ doc.updateTime }}</span>
-          <span>👁 {{ doc.browseCount }}</span>
+          <span><el-icon><User /></el-icon>{{ doc.creatorName }}</span>
+          <span><el-icon><Clock /></el-icon>{{ doc.updateTime }}</span>
+          <span><el-icon><View /></el-icon>{{ doc.browseCount }} 次浏览</span>
           <el-tag v-for="t in doc.tags || []" :key="t" size="small" style="margin-left: 4px">{{ t }}</el-tag>
         </div>
         <div class="doc-content" v-html="html"></div>
@@ -58,7 +58,7 @@
 import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { ArrowLeft, Edit, Download, Refresh } from '@element-plus/icons-vue'
+import { ArrowLeft, Edit, Download, Refresh, User, Clock, View } from '@element-plus/icons-vue'
 import { documentApi } from '@/api'
 import { downloadFile } from '@/api/request'
 import { renderMarkdown } from '@/utils/markdown'
@@ -111,12 +111,26 @@ function goBack() {
 </script>
 
 <style scoped>
-.detail-layout { display: flex; gap: 16px; }
-.content-card { flex: 1; background: #fff; padding: 24px 32px; border-radius: 6px; min-height: calc(100vh - 80px); }
+.detail-layout { display: flex; gap: 16px; align-items: flex-start; }
+.content-card {
+  flex: 1;
+  min-width: 0;
+  background: var(--kb-surface);
+  padding: 28px 36px;
+  border: 1px solid var(--kb-border);
+  border-radius: var(--kb-radius);
+  box-shadow: var(--kb-shadow);
+  min-height: calc(100vh - var(--app-header-h) - 56px);
+}
 .meta-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-.crumb { color: #909399; font-size: 13px; }
-.doc-title { font-size: 26px; margin: 8px 0; }
-.doc-meta { color: #909399; font-size: 13px; display: flex; gap: 16px; align-items: center; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid #ebeef5; }
+.crumb { color: var(--kb-muted); font-size: 13px; }
+.doc-title { font-size: 26px; margin: 8px 0; color: var(--kb-ink); font-weight: 600; }
+.doc-meta {
+  color: var(--kb-muted); font-size: 13px;
+  display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+  margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--kb-border);
+}
+.doc-meta span { display: flex; align-items: center; gap: 5px; }
 .side-card { width: 280px; flex-shrink: 0; }
 .side-actions { display: flex; flex-direction: column; gap: 10px; }
 .ver-content { max-height: 70vh; overflow-y: auto; }

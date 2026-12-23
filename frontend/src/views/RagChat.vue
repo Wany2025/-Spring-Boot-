@@ -31,7 +31,7 @@
     <div class="chat-pane">
       <div class="chat-messages" ref="msgBox">
         <div v-if="messages.length === 0" class="welcome">
-          <el-icon :size="48" color="#409eff"><MagicStick /></el-icon>
+          <el-icon :size="48" class="welcome-icon"><MagicStick /></el-icon>
           <h2>智能问答助手</h2>
           <p>基于知识库内容，结合全文 + 向量混合检索，为你生成带引用的回答</p>
           <div class="suggest">
@@ -186,11 +186,12 @@ onMounted(loadConversations)
 </script>
 
 <style scoped>
-.rag-page { display: flex; height: calc(100vh - 60px); }
+.rag-page { display: flex; height: 100%; }
 .conv-pane {
   width: 260px;
-  background: #fff;
-  border-right: 1px solid #e4e7ed;
+  flex-shrink: 0;
+  background: var(--kb-surface);
+  border-right: 1px solid var(--kb-border);
   display: flex;
   flex-direction: column;
 }
@@ -198,31 +199,33 @@ onMounted(loadConversations)
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 14px;
-  border-bottom: 1px solid #ebeef5;
+  padding: 14px;
+  border-bottom: 1px solid var(--kb-border);
   font-weight: 600;
+  color: var(--kb-ink);
 }
 .conv-list { flex: 1; overflow-y: auto; padding: 8px; }
 .conv-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
-  border-radius: 6px;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: var(--kb-radius-sm);
   cursor: pointer;
   font-size: 13px;
   margin-bottom: 4px;
 }
-.conv-item:hover { background: #f5f7fa; }
-.conv-item.active { background: #ecf5ff; color: #409eff; }
+.conv-item:hover { background: var(--kb-bg); }
+.conv-item.active { background: var(--kb-primary-soft); color: var(--kb-primary); font-weight: 500; }
 .conv-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .conv-del { opacity: 0.4; }
-.conv-del:hover { opacity: 1; color: #f56c6c; }
+.conv-del:hover { opacity: 1; color: var(--el-color-danger); }
 
-.chat-pane { flex: 1; display: flex; flex-direction: column; background: #f5f7fa; }
-.chat-messages { flex: 1; overflow-y: auto; padding: 20px 40px; }
-.welcome { text-align: center; margin-top: 80px; color: #606266; }
-.welcome h2 { color: #303133; }
+.chat-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--kb-bg); }
+.chat-messages { flex: 1; overflow-y: auto; padding: 24px 40px; }
+.welcome { text-align: center; margin-top: 80px; color: var(--kb-muted); }
+.welcome-icon { color: var(--kb-primary); }
+.welcome h2 { color: var(--kb-ink); }
 .suggest { margin-top: 20px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .sug { cursor: pointer; padding: 6px 12px; }
 
@@ -230,29 +233,29 @@ onMounted(loadConversations)
 .msg.user { flex-direction: row-reverse; }
 .msg-body { max-width: 75%; }
 .msg.user .msg-body { text-align: right; }
-.ava-user { background: #409eff; color: #fff; }
-.ava-assistant { background: #67c23a; color: #fff; }
+.ava-user { background: var(--kb-primary); color: #fff; }
+.ava-assistant { background: var(--kb-primary-deep); color: #fff; }
 .msg-content {
-  background: #fff;
+  background: var(--kb-surface);
   padding: 12px 16px;
-  border-radius: 10px;
+  border: 1px solid var(--kb-border);
+  border-radius: var(--kb-radius);
   display: inline-block;
   text-align: left;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
 }
-.msg.user .msg-content { background: #ecf5ff; }
-.citations { margin-top: 8px; background: #f0f9eb; border-radius: 8px; padding: 10px; text-align: left; }
-.cit-title { font-size: 12px; color: #67c23a; font-weight: 600; margin-bottom: 6px; }
-.cit-item { font-size: 13px; color: #303133; cursor: pointer; padding: 3px 0; display: flex; gap: 6px; align-items: center; }
-.cit-item:hover { color: #409eff; text-decoration: underline; }
-.conf { margin-top: 6px; font-size: 12px; color: #909399; text-align: left; }
+.msg.user .msg-content { background: var(--kb-primary-soft); border-color: transparent; }
+.citations { margin-top: 8px; background: var(--kb-surface); border: 1px solid var(--kb-border); border-radius: var(--kb-radius-sm); padding: 10px; text-align: left; }
+.cit-title { font-size: 12px; color: var(--kb-primary); font-weight: 600; margin-bottom: 6px; }
+.cit-item { font-size: 13px; color: var(--kb-text); cursor: pointer; padding: 3px 0; display: flex; gap: 6px; align-items: center; }
+.cit-item:hover { color: var(--kb-primary); text-decoration: underline; }
+.conf { margin-top: 6px; font-size: 12px; color: var(--kb-muted); text-align: left; }
 
 .chat-input {
   display: flex;
   gap: 10px;
   padding: 14px 40px 20px;
-  background: #fff;
-  border-top: 1px solid #e4e7ed;
+  background: var(--kb-surface);
+  border-top: 1px solid var(--kb-border);
   align-items: flex-end;
 }
 .send-btn { height: 56px; }

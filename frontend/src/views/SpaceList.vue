@@ -1,8 +1,11 @@
 <template>
-  <div class="page-container">
-    <div class="top-bar">
-      <h2 class="page-title">我的知识空间</h2>
-      <div class="actions">
+  <div class="app-page">
+    <div class="page-head">
+      <div>
+        <h2 class="page-title">我的知识空间</h2>
+        <p class="page-sub">按空间组织文档、目录与成员，权限随空间生效</p>
+      </div>
+      <div class="head-actions">
         <el-input
           v-model="filter"
           placeholder="筛选空间名称"
@@ -18,15 +21,15 @@
       <el-col :span="8" v-for="sp in filtered" :key="sp.id" style="margin-bottom: 16px">
         <el-card shadow="hover" class="space-card" @click="enter(sp.id)">
           <div class="card-head">
-            <el-icon :size="26" color="#409eff"><FolderOpened /></el-icon>
+            <span class="card-icon"><el-icon :size="21"><FolderOpened /></el-icon></span>
             <el-tag size="small" :type="visType(sp.visibility)">{{ visText(sp.visibility) }}</el-tag>
           </div>
           <div class="card-title">{{ sp.name }}</div>
           <div class="card-desc">{{ sp.description || '暂无描述' }}</div>
           <div class="card-meta">
-            <span>👤 {{ sp.ownerName }}</span>
-            <span>📚 {{ sp.docCount || 0 }} 文档</span>
-            <span>👥 {{ sp.memberCount || 0 }} 成员</span>
+            <span><el-icon><User /></el-icon>{{ sp.ownerName }}</span>
+            <span><el-icon><Document /></el-icon>{{ sp.docCount || 0 }} 文档</span>
+            <span><el-icon><UserFilled /></el-icon>{{ sp.memberCount || 0 }} 成员</span>
           </div>
         </el-card>
       </el-col>
@@ -63,7 +66,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Search, Plus, FolderOpened } from '@element-plus/icons-vue'
+import { Search, Plus, FolderOpened, User, UserFilled, Document } from '@element-plus/icons-vue'
 import { spaceApi } from '@/api'
 import type { SpaceVO } from '@/api/types'
 
@@ -121,41 +124,41 @@ function visType(v: number): 'danger' | 'warning' | 'success' {
 </script>
 
 <style scoped>
-.top-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
-.page-title {
-  margin: 0;
-  font-size: 20px;
-}
-.actions {
-  display: flex;
-  gap: 12px;
-}
 .space-card {
   cursor: pointer;
-  height: 160px;
-  transition: transform 0.15s;
+  height: 172px;
+  box-sizing: border-box;
+  transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
 }
 .space-card:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
+  border-color: var(--kb-primary-light-5);
+  box-shadow: 0 10px 26px rgba(79, 70, 229, 0.12);
 }
 .card-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 14px;
+}
+.card-icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--kb-primary-soft);
+  color: var(--kb-primary);
 }
 .card-title {
   font-size: 16px;
   font-weight: 600;
+  color: var(--kb-ink);
   margin-bottom: 6px;
 }
 .card-desc {
-  color: #606266;
+  color: var(--kb-muted);
   font-size: 13px;
   height: 38px;
   overflow: hidden;
@@ -165,10 +168,11 @@ function visType(v: number): 'danger' | 'warning' | 'success' {
   -webkit-box-orient: vertical;
 }
 .card-meta {
-  margin-top: 12px;
+  margin-top: 14px;
   display: flex;
   gap: 16px;
   font-size: 12px;
-  color: #909399;
+  color: var(--kb-muted);
 }
+.card-meta span { display: flex; align-items: center; gap: 4px; }
 </style>

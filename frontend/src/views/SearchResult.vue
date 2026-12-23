@@ -1,5 +1,12 @@
 <template>
-  <div class="page-container">
+  <div class="app-page">
+    <div class="page-head">
+      <div>
+        <h2 class="page-title">全局检索</h2>
+        <p class="page-sub">关键词 BM25 与语义向量融合召回，结果仅来自你有权限的空间</p>
+      </div>
+    </div>
+
     <el-card shadow="never">
       <div class="search-bar">
         <el-input
@@ -105,11 +112,18 @@ watch(() => route.query.keyword, (kw) => {
 
 <style scoped>
 .search-bar { display: flex; align-items: center; }
-.result-tip { color: #606266; margin-bottom: 12px; }
-.hit-item { padding: 14px 0; border-bottom: 1px solid #f0f2f5; cursor: pointer; }
-.hit-item:hover { background: #fafbfc; }
+.result-tip { color: var(--kb-muted); margin-bottom: 12px; font-size: 13px; }
+.hit-item {
+  padding: 14px 12px;
+  margin: 0 -12px;
+  border-radius: var(--kb-radius-sm);
+  cursor: pointer;
+  transition: background 0.18s;
+}
+.hit-item + .hit-item { border-top: 1px solid var(--kb-border); }
+.hit-item:hover { background: var(--kb-primary-soft); }
 .hit-title { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 16px; }
-.hit-snippet { color: #303133; font-size: 14px; line-height: 1.7; }
-.hit-meta { color: #909399; font-size: 12px; margin-top: 6px; }
+.hit-snippet { color: var(--kb-text); font-size: 14px; line-height: 1.7; }
+.hit-meta { color: var(--kb-muted); font-size: 12px; margin-top: 6px; }
 .pager { margin-top: 16px; justify-content: flex-end; display: flex; }
 </style>

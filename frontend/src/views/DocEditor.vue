@@ -64,7 +64,7 @@ async function load() {
   tags.value = currentDoc.tags || []
   await nextTick()
   vditor = new Vditor(editorRef.value as HTMLElement, {
-    height: 'calc(100vh - 120px)',
+    height: Math.max(420, (editorRef.value?.clientHeight || 600) - 2),
     cache: { enable: false },
     mode: 'ir',
     toolbarConfig: { pin: true },
@@ -109,14 +109,15 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.editor-page { height: 100vh; display: flex; flex-direction: column; background: #fff; }
+.editor-page { height: 100%; display: flex; flex-direction: column; background: var(--kb-surface); }
 .editor-toolbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px 16px;
-  border-bottom: 1px solid #e4e7ed;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--kb-border);
   gap: 12px;
+  flex-shrink: 0;
 }
 .editor-toolbar .left { display: flex; align-items: center; gap: 8px; flex: 1; }
 .editor-toolbar .right { display: flex; align-items: center; gap: 10px; }

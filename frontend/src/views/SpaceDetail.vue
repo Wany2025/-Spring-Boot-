@@ -1,6 +1,6 @@
 <template>
-  <div class="space-detail page-container">
-    <div class="top-bar" v-loading="loadingSpace">
+  <div class="space-detail app-page">
+    <div class="page-head" v-loading="loadingSpace">
       <div class="left">
         <el-button :icon="ArrowLeft" link @click="$router.push('/spaces')">返回</el-button>
         <h2 class="page-title">{{ space?.name }}</h2>
@@ -445,22 +445,17 @@ watch(() => route.fullPath, () => {
 </script>
 
 <style scoped>
-.space-detail { min-height: 100%; }
-.top-bar {
+.space-detail {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: #fff;
-  padding: 12px 16px;
-  border-radius: 6px;
-  margin-bottom: 12px;
+  flex-direction: column;
+  height: 100%;
 }
-.top-bar .left { display: flex; align-items: center; gap: 10px; }
-.top-bar .right { display: flex; gap: 8px; }
-.page-title { margin: 0; font-size: 18px; }
-.muted { color: #909399; font-size: 13px; }
-.body { margin: 0; }
-.tree-card { height: calc(100vh - 150px); }
+.page-head { align-items: center; margin-bottom: 16px; flex-shrink: 0; }
+.page-head .left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.page-head .right { display: flex; gap: 8px; }
+.page-title { margin: 0; font-size: 20px; }
+.body { flex: 1; min-height: 0; margin: 0; }
+.tree-card { height: 100%; overflow-y: auto; }
 .tree-head { display: flex; justify-content: space-between; align-items: center; }
 .tree-node {
   display: flex;
