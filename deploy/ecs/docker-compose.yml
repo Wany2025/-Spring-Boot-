@@ -1,0 +1,37 @@
+# ECS 部署版：仅 Elasticsearch + MinIO
+# 使用方式：在 ECS 上 cd 到本文件所在目录，执行 docker compose up -d
+# 前置：宿主机已执行 sysctl vm.max_map_count=262144（见 init.sh）
+version: '3.8'
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+    container_name: kb-es
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - TZ=Asia/Shanghai
+    ports:
+      - "9200:9200"
+    volumes:
+      - kb_es_data:/usr/share/elasticsearch/data
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio
+    container_name: kb-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+      TZ: Asia/Shanghai
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - kb_minio_data:/data
+    restart: unless-stopped
+
+volumes:
+  kb_es_data:
+  kb_minio_data:

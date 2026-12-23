@@ -1,0 +1,96 @@
+import request from './request'
+import type {
+  ConversationVO,
+  DocDetailVO,
+  DocVersionVO,
+  DocVO,
+  DirectoryVO,
+  LoginVO,
+  PageResult,
+  RagAskVO,
+  RagMessageVO,
+  SearchHitVO,
+  SpaceVO,
+  UserVO
+} from './types'
+
+export const authApi = {
+  login: (data: { username: string; password: string }) =>
+    request.post<any, LoginVO>('/auth/login', data),
+  register: (data: { username: string; password: string; realName: string; email?: string }) =>
+    request.post<any, LoginVO>('/auth/register', data),
+  me: () => request.get<any, UserVO>('/auth/me')
+}
+
+export const userApi = {
+  search: (keyword?: string) =>
+    request.get<any, UserVO[]>('/users', { params: { keyword } })
+}
+
+export const spaceApi = {
+  list: () => request.get<any, SpaceVO[]>('/spaces'),
+  detail: (id: number) => request.get<any, SpaceVO>(`/spaces/${id}`),
+  create: (data: { name: string; description?: string; visibility: number }) =>
+    request.post<any, SpaceVO>('/spaces', data),
+  update: (id: number, data: { name?: string; description?: string; visibility?: number }) =>
+    request.put<any, SpaceVO>(`/spaces/${id}`, data),
+  remove: (id: number) => request.delete(`/spaces/${id}`),
+  members: (id: number) => request.get<any, UserVO[]>(`/spaces/${id}/members`),
+  addMember: (id: number, userId: number) =>
+    request.post(`/spaces/${id}/members`, { userId }),
+  removeMember: (id: number, userId: number) =>
+    request.delete(`/spaces/${id}/members/${userId}`)
+}
+
+export const directoryApi = {
+  tree: (spaceId: number) =>
+    request.get<any, DirectoryVO[]>('/directories', { params: { spaceId } }),
+  create: (data: { spaceId: number; parentId: number; name: string; sortOrder?: number }) =>
+    request.post<any, DirectoryVO>('/directories', data),
+  rename: (id: number, name: string) =>
+    request.put<any, DirectoryVO>(`/directories/${id}/rename`, { name }),
+  remove: (id: number) => request.delete(`/directories/${id}`)
+}
+
+export const documentApi = {
+  list: (spaceId: number, directoryId: number, page = 1, size = 20) =>
+    request.get<any, PageResult<DocVO>>('/documents', { params: { spaceId, directoryId, page, size } }),
+  recent: () => request.get<any, DocVO[]>('/documents/recent'),
+  detail: (id: number) => request.get<any, DocDetailVO>(`/documents/${id}`),
+  create: (data: { spaceId: number; directoryId: number; title: string; content?: string; tags?: string[] }) =>
+    request.post<any, DocDetailVO>('/documents', data),
+  upload: (spaceId: number, directoryId: number, title: string | undefined, file: File) => {
+    const form = new FormData()
+    form.append('spaceId', String(spaceId))
+    form.append('directoryId', String(directoryId))
+    if (title) form.append('title', title)
+    form.append('file', file)
+    return request.post<any, DocDetailVO>('/documents/upload', form, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
+  },
+  update: (id: number, data: { title?: string; content?: string; tags?: string[] }) =>
+    request.put<any, DocDetailVO>(`/documents/${id}`, data),
+  remove: (id: number) => request.delete(`/documents/${id}`),
+  reindex: (id: number) => request.post(`/documents/${id}/reindex`),
+  versions: (id: number) => request.get<any, DocVersionVO[]>(`/documents/${id}/versions`),
+  downloadUrl: (id: number) => `/api/documents/${id}/download`
+}
+
+export const searchApi = {
+  search: (data: { keyword: string; spaceId?: number; page?: number; size?: number }) =>
+    request.post<any, PageResult<SearchHitVO>>('/search', data)
+}
+
+export const ragApi = {
+  ask: (data: { conversationId?: number; question: string }) =>
+    request.post<any, RagAskVO>('/rag/ask', data),
+  conversations: () => request.get<any, ConversationVO[]>('/rag/conversations'),
+  messages: (id: number) => request.get<any, RagMessageVO[]>(`/rag/conversations/${id}/messages`),
+  removeConversation: (id: number) => request.delete(`/rag/conversations/${id}`)
+}
+
+export const tagApi = {
+  all: () => request.get<any, string[]>('/tags'),
+  search: (keyword?: string) => request.get<any, string[]>('/tags/search', { params: { keyword } })
+}

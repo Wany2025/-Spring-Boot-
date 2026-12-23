@@ -1,0 +1,70 @@
+server:
+  port: 8080
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+
+spring:
+  application:
+    name: knowledge-base
+  profiles:
+    active: dev
+
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+  # SQL 自动初始化（首次启动建表 + 插入初始数据）
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+      continue-on-error: true
+
+  # Elasticsearch (Spring Boot 自动配置 ElasticsearchClient)
+  elasticsearch:
+    uris: http://120.26.183.55:9200
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+      # MVP 场景关闭全局软删除，改用物理删除（DELETE）
+      # 软删会导致 MinIO/ES 已物理清除但 MySQL 留孤儿记录
+      # logic-delete-field: isDeleted
+      # logic-delete-value: 1
+      # logic-not-delete-value: 0
+
+# 自定义配置
+minio:
+  endpoint: http://120.26.183.55:9000
+  access-key: minioadmin
+  secret-key: minioadmin
+  bucket: knowledge-docs
+
+ollama:
+  base-url: http://localhost:11434
+  embedding-model: bge-m3
+  llm-model: qwen3.5:0.8b
+
+jwt:
+  secret: kb-enterprise-knowledge-base-jwt-secret-key-2026-please-change-this!!
+  expiry-seconds: 7200
+
+chunk:
+  size: 500
+  overlap: 100
+  min-size: 50
+
+logging:
+  level:
+    com.example.kb: INFO
+    org.springframework.security: WARN
+
+app:
+  init-data: false
