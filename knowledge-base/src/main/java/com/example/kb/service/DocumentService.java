@@ -226,6 +226,7 @@ public class DocumentService {
         return r;
     }
 
+    //获取最新update的文档列表
     public List<DocVO> recent(Long userId, String role) {
         Set<Long> accessible = permissionService.getAccessibleDocIds(userId, role);
         if (accessible.isEmpty()) return List.of();
@@ -254,6 +255,12 @@ public class DocumentService {
             return vo;
         }).collect(Collectors.toList());
     }
+
+
+    /**
+     * =========================================================================================
+     *以下下是私有方法
+     */
 
     private int nextVersionNo(Long docId) {
         Long count = docVersionMapper.selectCount(

@@ -23,6 +23,17 @@
         </router-link>
       </nav>
 
+      <nav class="side-nav side-nav-bottom">
+        <router-link
+          to="/profile"
+          class="nav-item"
+          :class="{ active: activeNav === '/profile' }"
+        >
+          <el-icon :size="18"><component :is="Profile" /></el-icon>
+          <span>个人中心</span>
+        </router-link>
+      </nav>
+
       <div class="side-foot">
         <div class="side-note">
           <el-icon :size="16"><Lock /></el-icon>
@@ -66,6 +77,7 @@
             </span>
             <template #dropdown>
               <el-dropdown-menu>
+                <el-dropdown-item command="profile" :icon="User">个人中心</el-dropdown-item>
                 <el-dropdown-item command="logout" :icon="SwitchButton">退出登录</el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -90,9 +102,12 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   Collection, FolderOpened, ChatDotRound, Search, Lock,
-  ArrowRight, ArrowDown, SwitchButton, Fold, Expand
+  ArrowRight, ArrowDown, SwitchButton, Fold, Expand, User
 } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
+
+// 别名，避免与脚本中的 user store 冲突
+const Profile = User
 
 const route = useRoute()
 const router = useRouter()
@@ -113,11 +128,15 @@ const navItems = [
 
 const activeNav = computed(() => {
   const p = route.path
+  if (p.startsWith('/profile')) return '/profile'
   if (p.startsWith('/rag')) return '/rag'
   if (p.startsWith('/search')) return '/search'
   return '/spaces'
 })
-const sectionName = computed(() => navItems.find((i) => i.path === activeNav.value)?.label || '工作区')
+const sectionName = computed(() => {
+  if (activeNav.value === '/profile') return '个人中心'
+  return navItems.find((i) => i.path === activeNav.value)?.label || '工作区'
+})
 const pageName = computed(() => {
   const name = route.name as string
   if (name === 'SpaceList') return '空间总览'
@@ -126,6 +145,7 @@ const pageName = computed(() => {
   if (name === 'DocEditor') return '编辑文档'
   if (name === 'Search') return '检索结果'
   if (name === 'Rag') return '对话'
+  if (name === 'Profile') return '个人中心'
   return '概览'
 })
 const avatarText = computed(() => (store.user?.realName || store.user?.username || '?').charAt(0).toUpperCase())
@@ -142,6 +162,10 @@ function goSearch() {
 }
 
 async function onCommand(cmd: string) {
+  if (cmd === 'profile') {
+    router.push('/profile')
+    return
+  }
   if (cmd !== 'logout') return
   try {
     await ElMessageBox.confirm('确定退出登录吗？', '提示', {
@@ -207,6 +231,7 @@ async function onCommand(cmd: string) {
 .brand-text small { font-size: var(--type-caption); color: var(--kb-shell-muted); }
 
 .side-nav { flex: 1; padding-top: var(--space-5); }
+.side-nav-bottom { flex: 0; padding-top: 0; padding-bottom: var(--space-3); border-top: 1px solid var(--kb-shell-line); }
 .nav-label {
   font-size: var(--type-caption);
   color: var(--kb-shell-muted);

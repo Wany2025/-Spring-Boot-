@@ -80,8 +80,13 @@ public class DirectoryService {
     }
 
     public DirectoryVO rename(Long id, String name, Long userId, String role) {
+        //目录id---->目录
         Directory d = require(id);
+
+        //空间id---->空间
         Space space = spaceMapper.selectById(d.getSpaceId());
+
+        //断言式校验（Assert-style Check / Guard Method），有时也叫防御式检查
         permissionService.checkCanManageSpace(userId, role, space);
         d.setName(name);
         directoryMapper.updateById(d);
@@ -133,6 +138,12 @@ public class DirectoryService {
         // 6. 清权限缓存
         permissionService.evictAllDocCaches();
     }
+
+
+    /**
+     * =========================================================================================
+    *以下下是私有方法
+     */
 
     private void collectChildren(Long parentId, List<Long> result) {
         List<Directory> children = directoryMapper.selectList(

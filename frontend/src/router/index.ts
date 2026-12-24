@@ -13,7 +13,8 @@ const routes: RouteRecordRaw[] = [
       { path: 'documents/:id/edit', name: 'DocEditor', component: () => import('@/views/DocEditor.vue') },
       { path: 'documents/:id', name: 'DocDetail', component: () => import('@/views/DocDetail.vue') },
       { path: 'search', name: 'Search', component: () => import('@/views/SearchResult.vue') },
-      { path: 'rag', name: 'Rag', component: () => import('@/views/RagChat.vue') }
+      { path: 'rag', name: 'Rag', component: () => import('@/views/RagChat.vue') },
+      { path: 'profile', name: 'Profile', component: () => import('@/views/Profile.vue') }
     ]
   }
 ]
