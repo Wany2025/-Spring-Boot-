@@ -169,7 +169,7 @@ async function onSubmit() {
     try {
       await store.login(form.username, form.password)
       ElMessage.success('登录成功')
-      router.push('/spaces')
+      router.push('/home')
     } finally {
       loading.value = false
     }

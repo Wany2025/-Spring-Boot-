@@ -26,6 +26,12 @@
               :icon="Edit"
               @click="$router.push(`/documents/${doc.id}/edit`)"
             >编辑文档</el-button>
+            <el-button
+              :icon="Star"
+              :type="favorited ? 'warning' : 'default'"
+              plain
+              @click="onToggleFav"
+            >{{ favorited ? '已收藏' : '收藏' }}</el-button>
             <el-button :icon="Download" @click="onDownload">下载</el-button>
             <el-button :icon="Refresh" @click="onReindex">重建索引</el-button>
           </div>
@@ -58,8 +64,8 @@
 import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { ArrowLeft, Edit, Download, Refresh, User, Clock, View } from '@element-plus/icons-vue'
-import { documentApi } from '@/api'
+import { ArrowLeft, Edit, Download, Refresh, User, Clock, View, Star } from '@element-plus/icons-vue'
+import { documentApi, profileApi } from '@/api'
 import { downloadFile } from '@/api/request'
 import { renderMarkdown } from '@/utils/markdown'
 import type { DocDetailVO, DocVersionVO } from '@/api/types'
@@ -69,6 +75,7 @@ const docId = computed(() => Number(route.params.id))
 const doc = ref<DocDetailVO | null>(null)
 const versions = ref<DocVersionVO[]>([])
 const loading = ref(false)
+const favorited = ref(false)
 
 const html = computed(() => renderMarkdown(doc.value?.content || ''))
 
@@ -81,8 +88,23 @@ async function load() {
   try {
     doc.value = await documentApi.detail(docId.value)
     versions.value = await documentApi.versions(docId.value)
+    // 查询当前用户是否已收藏该文档
+    try {
+      favorited.value = await profileApi.favoriteStatus(docId.value)
+    } catch {
+      favorited.value = false
+    }
   } finally {
     loading.value = false
+  }
+}
+
+async function onToggleFav() {
+  try {
+    favorited.value = await profileApi.toggleFavorite(docId.value)
+    ElMessage.success(favorited.value ? '已收藏' : '已取消收藏')
+  } catch {
+    // 错误拦截器已提示
   }
 }
 

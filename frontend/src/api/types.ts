@@ -62,6 +62,7 @@ export interface DocVO {
   chunkCount?: number
   esIndexed?: number
   browseCount?: number
+  favoriteCount?: number
   creatorId?: number
   creatorName?: string
   tags?: string[]
@@ -82,6 +83,29 @@ export interface DocVersionVO {
   editorId?: number
   editorName?: string
   createTime?: string
+}
+
+export interface AdminDashboardVO {
+  userCount: number
+  spaceCount: number
+  docCount: number
+  totalBrowseCount: number
+  newDocs7d: number
+  failedIndexDocs: number
+  docTrend7d: { date: string; count: number }[]
+  hotWords: { name: string; value: number }[]
+}
+
+export interface AdminUserVO {
+  id: number
+  username: string
+  realName?: string
+  email?: string
+  avatar?: string
+  role: string
+  status: number
+  createTime?: string
+  updateTime?: string
 }
 
 export interface SearchHitVO {
@@ -132,4 +156,30 @@ export interface RagMessageVO {
   citations?: CitationVO[]
   confidence?: number
   createTime?: string
+}
+
+export interface ProfileStatsVO {
+  docCount: number
+  favoriteCount: number
+  footprintCount: number
+  contributionCount: number
+}
+
+export interface ActivityVO {
+  type: string
+  text: string
+  time: string
+  docId?: number
+  docTitle?: string
+}
+
+export interface FavoriteVO {
+  docId: number
+  docTitle: string
+  createTime?: string
+}
+
+export interface TrendPointVO {
+  date: string
+  count: number
 }

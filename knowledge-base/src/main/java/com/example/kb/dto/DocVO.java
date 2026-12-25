@@ -19,6 +19,7 @@ public class DocVO {
     private Integer chunkCount;
     private Integer esIndexed;
     private Integer browseCount;
+    private Integer favoriteCount;
     private Long creatorId;
     private String creatorName;
     private List<String> tags;

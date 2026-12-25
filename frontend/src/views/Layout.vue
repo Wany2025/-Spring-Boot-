@@ -10,28 +10,53 @@
       </router-link>
 
       <nav class="side-nav">
-        <div class="nav-label">工作区</div>
-        <router-link
-          v-for="item in navItems"
-          :key="item.path"
-          :to="item.path"
-          class="nav-item"
-          :class="{ active: activeNav === item.path }"
-        >
-          <el-icon :size="18"><component :is="item.icon" /></el-icon>
-          <span>{{ item.label }}</span>
+        <router-link to="/home" class="nav-item" :class="{ active: activeNav === '/home' }">
+          <el-icon :size="18"><House /></el-icon>
+          <span>首页</span>
         </router-link>
-      </nav>
-
-      <nav class="side-nav side-nav-bottom">
-        <router-link
-          to="/profile"
-          class="nav-item"
-          :class="{ active: activeNav === '/profile' }"
-        >
-          <el-icon :size="18"><component :is="Profile" /></el-icon>
+        <router-link to="/spaces" class="nav-item" :class="{ active: activeNav === '/spaces' }">
+          <el-icon :size="18"><FolderOpened /></el-icon>
+          <span>知识空间</span>
+        </router-link>
+        <router-link to="/search" class="nav-item" :class="{ active: activeNav === '/search' }">
+          <el-icon :size="18"><Search /></el-icon>
+          <span>全局检索</span>
+        </router-link>
+        <router-link to="/rag" class="nav-item" :class="{ active: activeNav === '/rag' }">
+          <el-icon :size="18"><ChatDotRound /></el-icon>
+          <span>智能问答</span>
+        </router-link>
+        <router-link to="/favorites" class="nav-item" :class="{ active: activeNav === '/favorites' }">
+          <el-icon :size="18"><Star /></el-icon>
+          <span>我的收藏</span>
+        </router-link>
+        <router-link to="/profile" class="nav-item" :class="{ active: activeNav === '/profile' }">
+          <el-icon :size="18"><User /></el-icon>
           <span>个人中心</span>
         </router-link>
+
+        <!-- 后台管理：仅 ADMIN 可见。用 el-menu 包裹让 el-submenu 能正常工作 -->
+        <el-menu
+          v-if="isAdmin"
+          class="admin-menu"
+          :default-active="activeNav"
+          :unique-opened="true"
+        >
+          <el-sub-menu index="admin-group">
+            <template #title>
+              <el-icon :size="18"><Setting /></el-icon>
+              <span>后台管理</span>
+            </template>
+            <el-menu-item index="/admin" @click="router.push('/admin')">
+              <el-icon :size="16"><DataAnalysis /></el-icon>
+              <span>数据总览</span>
+            </el-menu-item>
+            <el-menu-item index="/admin/users" @click="router.push('/admin/users')">
+              <el-icon :size="16"><UserFilled /></el-icon>
+              <span>用户管理</span>
+            </el-menu-item>
+          </el-sub-menu>
+        </el-menu>
       </nav>
 
       <div class="side-foot">
@@ -68,7 +93,7 @@
           />
           <el-dropdown @command="onCommand">
             <span class="user-chip">
-              <el-avatar :size="32" class="avatar">{{ avatarText }}</el-avatar>
+              <el-avatar :size="32" class="avatar" :src="store.user?.avatar || undefined">{{ avatarText }}</el-avatar>
               <span class="user-meta">
                 <strong>{{ store.user?.realName || store.user?.username }}</strong>
                 <small>{{ roleText }}</small>
@@ -102,17 +127,18 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   Collection, FolderOpened, ChatDotRound, Search, Lock,
-  ArrowRight, ArrowDown, SwitchButton, Fold, Expand, User
+  ArrowRight, ArrowDown, SwitchButton, Fold, Expand, User, Star, House,
+  Setting, DataAnalysis, UserFilled
 } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
-
-// 别名，避免与脚本中的 user store 冲突
-const Profile = User
 
 const route = useRoute()
 const router = useRouter()
 const store = useUserStore()
 store.restoreUser()
+// 主动从后端拉一次最新用户信息，避免 localStorage 缓存的旧 role 导致
+// 管理员看不到"后台管理"菜单等权限判断失效的问题
+store.fetchMe().catch(() => { /* 未登录等情况由路由守卫处理 */ })
 
 const collapsed = ref(localStorage.getItem('kb_side_collapsed') === '1')
 function toggleCollapse() {
@@ -120,35 +146,44 @@ function toggleCollapse() {
   localStorage.setItem('kb_side_collapsed', collapsed.value ? '1' : '0')
 }
 
-const navItems = [
-  { path: '/spaces', label: '知识空间', icon: FolderOpened },
-  { path: '/search', label: '全局检索', icon: Search },
-  { path: '/rag', label: '智能问答', icon: ChatDotRound }
-]
+const sectionNameMap: Record<string, string> = {
+  '/home': '首页',
+  '/spaces': '知识空间',
+  '/search': '全局检索',
+  '/rag': '智能问答',
+  '/favorites': '我的收藏',
+  '/profile': '个人中心'
+}
 
 const activeNav = computed(() => {
   const p = route.path
+  if (p.startsWith('/home')) return '/home'
+  if (p.startsWith('/admin/users')) return '/admin/users'
+  if (p.startsWith('/admin')) return '/admin'
+  if (p.startsWith('/favorites')) return '/favorites'
   if (p.startsWith('/profile')) return '/profile'
   if (p.startsWith('/rag')) return '/rag'
   if (p.startsWith('/search')) return '/search'
   return '/spaces'
 })
-const sectionName = computed(() => {
-  if (activeNav.value === '/profile') return '个人中心'
-  return navItems.find((i) => i.path === activeNav.value)?.label || '工作区'
-})
+const sectionName = computed(() => sectionNameMap[activeNav.value] || '工作区')
 const pageName = computed(() => {
   const name = route.name as string
+  if (name === 'Home') return '首页'
   if (name === 'SpaceList') return '空间总览'
   if (name === 'SpaceDetail') return '空间详情'
   if (name === 'DocDetail') return '文档详情'
   if (name === 'DocEditor') return '编辑文档'
   if (name === 'Search') return '检索结果'
-  if (name === 'Rag') return '对话'
+  if (name === 'Rag') return '智能问答'
   if (name === 'Profile') return '个人中心'
+  if (name === 'Favorites') return '我的收藏'
+  if (name === 'AdminDashboard') return '数据总览'
+  if (name === 'AdminUsers') return '用户管理'
   return '概览'
 })
 const avatarText = computed(() => (store.user?.realName || store.user?.username || '?').charAt(0).toUpperCase())
+const isAdmin = computed(() => store.user?.role === 'ADMIN')
 const roleText = computed(() => {
   const r = store.user?.role
   if (r === 'ADMIN') return '管理员'
@@ -231,7 +266,6 @@ async function onCommand(cmd: string) {
 .brand-text small { font-size: var(--type-caption); color: var(--kb-shell-muted); }
 
 .side-nav { flex: 1; padding-top: var(--space-5); }
-.side-nav-bottom { flex: 0; padding-top: 0; padding-bottom: var(--space-3); border-top: 1px solid var(--kb-shell-line); }
 .nav-label {
   font-size: var(--type-caption);
   color: var(--kb-shell-muted);
@@ -270,6 +304,61 @@ async function onCommand(cmd: string) {
   background: var(--kb-shell-accent);
 }
 .nav-item:focus-visible { outline-color: var(--kb-shell-accent); }
+
+/* 后台管理 el-menu 整体去主题化，贴合侧边栏扁平风格 */
+.admin-menu {
+  margin-top: var(--space-2);
+  padding-inline-start: 0;
+  background: transparent !important;
+  border-right: none !important;
+  --el-menu-text-color: var(--kb-shell-muted);
+  --el-menu-hover-bg-color: var(--kb-shell-alt);
+  --el-menu-active-color: var(--kb-shell-text);
+  --el-menu-bg-color: transparent;
+  --el-menu-sub-item-bg-color: transparent;
+}
+.admin-menu :deep(.el-sub-menu__title),
+.admin-menu :deep(.el-menu-item) {
+  height: 44px; line-height: 44px;
+  font-size: var(--type-body);
+  border-radius: var(--kb-radius-sm);
+  margin-bottom: 4px;
+}
+/* 父级分组行：左侧补回 var(--space-3) 与上方 nav-item 图标对齐，右侧留出箭头空间 */
+.admin-menu :deep(.el-sub-menu__title) {
+  padding-left: var(--space-3) !important;
+  padding-right: 34px !important;
+}
+.admin-menu :deep(.el-menu-item) { padding-left: 0 !important; }
+.admin-menu :deep(.el-sub-menu__title:hover) { background: var(--kb-shell-alt); color: var(--kb-shell-text); }
+/* 内联展开的子菜单：缩进 + 左侧引导线，明确父子层级 */
+.admin-menu :deep(.el-menu--inline) {
+  margin-left: 22px;
+  padding: 2px 0 2px 14px;
+  border-left: 1px solid var(--kb-shell-line);
+}
+.admin-menu :deep(.el-menu-item) {
+  position: relative;
+  height: 38px; line-height: 38px;
+  font-size: var(--type-label);
+}
+.admin-menu :deep(.el-menu-item.is-active) {
+  background: var(--kb-shell-alt);
+  color: var(--kb-shell-text);
+  font-weight: 600;
+}
+/* 激活子项与顶部 nav-item 的左侧 accent 竖条保持一致 */
+.admin-menu :deep(.el-menu-item.is-active)::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--kb-shell-accent);
+}
+.admin-menu :deep(.el-menu .el-menu) { background: transparent; }
 
 .side-foot { padding: 0 var(--space-2) var(--space-5); }
 .side-note {

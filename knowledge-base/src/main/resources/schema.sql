@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS kb_document (
     browse_count     INT     NOT NULL DEFAULT 0,
     creator_id       BIGINT  NOT NULL,
     create_time      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    update_time      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    update_time      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     is_deleted       TINYINT NOT NULL DEFAULT 0,
     INDEX idx_space_dir (space_id, directory_id),
     INDEX idx_creator (creator_id),
@@ -115,3 +115,22 @@ CREATE TABLE IF NOT EXISTS kb_rag_message (
     create_time     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_conv (conversation_id, create_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='RAG消息';
+
+CREATE TABLE IF NOT EXISTS kb_user_favorite (
+    id          BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id     BIGINT      NOT NULL,
+    doc_id      BIGINT      NOT NULL,
+    create_time DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_user_doc (user_id, doc_id),
+    INDEX idx_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户文档收藏';
+
+CREATE TABLE IF NOT EXISTS kb_user_footprint (
+    id              BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id         BIGINT   NOT NULL,
+    doc_id          BIGINT   NOT NULL,
+    visit_count     INT      NOT NULL DEFAULT 1,
+    last_visit_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_user_doc (user_id, doc_id),
+    INDEX idx_user_time (user_id, last_visit_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户文档阅读足迹';

@@ -1,16 +1,22 @@
 import request from './request'
 import type {
+  ActivityVO,
+  AdminDashboardVO,
+  AdminUserVO,
   ConversationVO,
   DocDetailVO,
   DocVersionVO,
   DocVO,
   DirectoryVO,
+  FavoriteVO,
   LoginVO,
   PageResult,
+  ProfileStatsVO,
   RagAskVO,
   RagMessageVO,
   SearchHitVO,
   SpaceVO,
+  TrendPointVO,
   UserVO
 } from './types'
 
@@ -56,6 +62,7 @@ export const documentApi = {
   list: (spaceId: number, directoryId: number, page = 1, size = 20) =>
     request.get<any, PageResult<DocVO>>('/documents', { params: { spaceId, directoryId, page, size } }),
   recent: () => request.get<any, DocVO[]>('/documents/recent'),
+  hot: (limit = 6) => request.get<any, DocVO[]>('/documents/hot', { params: { limit } }),
   detail: (id: number) => request.get<any, DocDetailVO>(`/documents/${id}`),
   create: (data: { spaceId: number; directoryId: number; title: string; content?: string; tags?: string[] }) =>
     request.post<any, DocDetailVO>('/documents', data),
@@ -93,4 +100,36 @@ export const ragApi = {
 export const tagApi = {
   all: () => request.get<any, string[]>('/tags'),
   search: (keyword?: string) => request.get<any, string[]>('/tags/search', { params: { keyword } })
+}
+
+export const profileApi = {
+  stats: () => request.get<any, ProfileStatsVO>('/profile/stats'),
+  activities: () => request.get<any, ActivityVO[]>('/profile/activities'),
+  favorites: () => request.get<any, FavoriteVO[]>('/profile/favorites'),
+  toggleFavorite: (docId: number) => request.post<any, boolean>(`/profile/favorites/${docId}/toggle`),
+  favoriteStatus: (docId: number) => request.get<any, boolean>(`/profile/favorites/${docId}/status`),
+  updateProfile: (data: { username?: string; realName?: string; email?: string }) =>
+    request.post<any, UserVO>('/profile/update', data),
+  changePassword: (data: { oldPassword: string; newPassword: string }) =>
+    request.post<any, void>('/profile/change-password', data),
+  uploadAvatar: (file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request.post<any, string>('/profile/avatar', form, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
+  },
+  trend: (days = 7) => request.get<any, TrendPointVO[]>('/profile/contribution-trend', { params: { days } })
+}
+
+export const adminApi = {
+  dashboard: () => request.get<any, AdminDashboardVO>('/admin/dashboard'),
+  users: (page = 1, size = 10, keyword?: string) =>
+    request.get<any, PageResult<AdminUserVO>>('/admin/users', { params: { page, size, keyword } }),
+  toggleUserStatus: (id: number, status: number) =>
+    request.post<any, void>(`/admin/users/${id}/status`, { status }),
+  resetUserPassword: (id: number, newPassword: string) =>
+    request.post<any, void>(`/admin/users/${id}/reset-password`, { newPassword }),
+  updateUserRole: (id: number, role: string) =>
+    request.post<any, void>(`/admin/users/${id}/role`, { role })
 }

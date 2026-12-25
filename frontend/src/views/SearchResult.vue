@@ -22,7 +22,7 @@
             <el-button @click="doSearch">搜索</el-button>
           </template>
         </el-input>
-        <el-select v-model="spaceId" placeholder="全部空间" clearable style="width: 200px; margin-left: 12px">
+        <el-select v-model="spaceId" placeholder="全部空间" clearable style="width: 200px; margin-left: 12px" @change="onSpaceChange">
           <el-option v-for="s in spaces" :key="s.id" :label="s.name" :value="s.id" />
         </el-select>
       </div>
@@ -97,14 +97,20 @@ function open(id: number) {
   router.push(`/documents/${id}`)
 }
 
+// 切换空间筛选时重置页码并重新搜索
+function onSpaceChange() {
+  page.value = 1
+  doSearch()
+}
+
 onMounted(async () => {
   spaces.value = await spaceApi.list()
-  keyword.value = (route.query.keyword as string) || ''
+  keyword.value = (route.query.keyword as string) || (route.query.q as string) || ''
   if (keyword.value) doSearch()
 })
 
-watch(() => route.query.keyword, (kw) => {
-  keyword.value = (kw as string) || ''
+watch(() => [route.query.keyword, route.query.q], ([kw, q]) => {
+  keyword.value = (kw as string) || (q as string) || ''
   page.value = 1
   doSearch()
 })

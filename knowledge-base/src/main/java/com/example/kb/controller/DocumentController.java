@@ -48,6 +48,11 @@ public class DocumentController {
         return Result.ok(documentService.recent(SecurityUtils.currentUserId(), SecurityUtils.currentRole()));
     }
 
+    @GetMapping("/hot")
+    public Result<List<DocVO>> hot(@RequestParam(defaultValue = "6") int limit) {
+        return Result.ok(documentService.hot(SecurityUtils.currentUserId(), SecurityUtils.currentRole(), limit));
+    }
+
     @GetMapping("/{id}")
     public Result<DocDetailVO> detail(@PathVariable Long id) {
         return Result.ok(documentService.detail(id, SecurityUtils.currentUserId(), SecurityUtils.currentRole()));

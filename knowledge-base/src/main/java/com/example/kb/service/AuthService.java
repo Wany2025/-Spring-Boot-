@@ -37,6 +37,8 @@ public class AuthService {
         return new LoginVO(token, toVO(user));
     }
 
+    private static final String DEFAULT_AVATAR = "/images/default-avatar.png";
+
     public LoginVO register(RegisterRequest req) {
         Long exists = userMapper.selectCount(
                 new LambdaQueryWrapper<User>().eq(User::getUsername, req.getUsername()));
@@ -50,6 +52,8 @@ public class AuthService {
         u.setEmail(req.getEmail());
         u.setRole(RoleEnum.MEMBER.name());
         u.setStatus(1);
+        // 新注册用户直接写入默认头像，避免后续读到 null 再前端兜底
+        u.setAvatar(DEFAULT_AVATAR);
         userMapper.insert(u);
         String token = jwtUtil.generate(u.getId(), u.getUsername(), u.getRole());
         return new LoginVO(token, toVO(u));
@@ -66,7 +70,9 @@ public class AuthService {
         vo.setUsername(user.getUsername());
         vo.setRealName(user.getRealName());
         vo.setEmail(user.getEmail());
-        vo.setAvatar(user.getAvatar());
+        // 兜底：老用户或未设置头像的，统一回退到默认头像
+        vo.setAvatar(user.getAvatar() == null || user.getAvatar().isBlank()
+                ? DEFAULT_AVATAR : user.getAvatar());
         vo.setRole(user.getRole());
         return vo;
     }

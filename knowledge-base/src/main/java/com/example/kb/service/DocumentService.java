@@ -17,6 +17,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -31,11 +32,13 @@ public class DocumentService {
     private final SpaceMapper spaceMapper;
     private final DirectoryMapper directoryMapper;
     private final UserMapper userMapper;
+    private final UserFavoriteMapper userFavoriteMapper;
     private final PermissionService permissionService;
     private final DocParsePipeline docParsePipeline;
     private final ElasticsearchService elasticsearchService;
     private final StorageService storageService;
     private final TagService tagService;
+    private final ProfileService profileService;
 
     /** 允许上传解析的文件扩展名白名单（Tika 可解析的常见办公/文本格式） */
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of(
@@ -130,6 +133,12 @@ public class DocumentService {
                 .eq(Document::getId, id)
                 .setSql("browse_count = IFNULL(browse_count, 0) + 1"));
         d.setBrowseCount(browseCount);
+        // 记录个人阅读足迹（用于个人中心"我的足迹"），失败不影响主流程
+        try {
+            profileService.recordFootprint(userId, id);
+        } catch (Exception e) {
+            log.warn("记录足迹失败 docId={}: {}", id, e.getMessage());
+        }
         return toDetailVO(d);
     }
 
@@ -149,6 +158,9 @@ public class DocumentService {
         if (req.getTitle() != null) d.setTitle(req.getTitle());
         if (req.getContent() != null) d.setContent(req.getContent());
         d.setEsIndexed(0);
+        // 表已去掉 ON UPDATE CURRENT_TIMESTAMP，这里手动维护 update_time，
+        // 保证"真改文档"时刷新时间，而浏览自增（detail）不会再误刷它
+        d.setUpdateTime(LocalDateTime.now());
         documentMapper.updateById(d);
         tagService.saveDocTags(id, req.getTags());
         // 必须等事务提交后再触发异步索引：update() 带 @Transactional，
@@ -238,6 +250,20 @@ public class DocumentService {
         return docs.stream().map(this::toVO).collect(Collectors.toList());
     }
 
+    /**
+     * 热门推荐：按浏览量倒序取 top N，过滤无权限文档
+     */
+    public List<DocVO> hot(Long userId, String role, int limit) {
+        Set<Long> accessible = permissionService.getAccessibleDocIds(userId, role);
+        if (accessible.isEmpty()) return List.of();
+        List<Document> docs = documentMapper.selectList(
+                new LambdaQueryWrapper<Document>()
+                        .in(Document::getId, accessible)
+                        .orderByDesc(Document::getBrowseCount)
+                        .last("limit " + limit));
+        return docs.stream().map(this::toVO).collect(Collectors.toList());
+    }
+
     public List<DocVersionVO> versions(Long id, Long userId, String role) {
         Document d = requireDoc(id);
         permissionService.checkCanReadDoc(userId, role, d);
@@ -291,6 +317,10 @@ public class DocumentService {
             User u = userMapper.selectById(d.getCreatorId());
             vo.setCreatorName(u != null ? u.getRealName() : null);
         }
+        // 实时统计该文档被收藏的次数（不做冗余字段，避免加/减收藏时漂移）
+        Long favCount = userFavoriteMapper.selectCount(
+                new LambdaQueryWrapper<UserFavorite>().eq(UserFavorite::getDocId, d.getId()));
+        vo.setFavoriteCount(favCount == null ? 0 : favCount.intValue());
         vo.setTags(tagService.getTagNamesByDocId(d.getId()));
         return vo;
     }

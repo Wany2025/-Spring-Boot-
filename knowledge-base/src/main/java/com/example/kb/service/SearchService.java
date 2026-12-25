@@ -84,6 +84,18 @@ public class SearchService {
             return PageResult.of(List.of(), req.getPage(), req.getSize());
         }
 
+        // 按空间筛选：如果指定了 spaceId，把可访问文档进一步限定在该空间内
+        if (req.getSpaceId() != null) {
+            List<Document> docsInSpace = documentMapper.selectList(
+                    new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Document>()
+                            .in(Document::getId, accessible)
+                            .eq(Document::getSpaceId, req.getSpaceId()));
+            accessible = docsInSpace.stream().map(Document::getId).collect(Collectors.toSet());
+            if (accessible.isEmpty()) {
+                return PageResult.of(List.of(), req.getPage(), req.getSize());
+            }
+        }
+
         List<ChunkHitVO> bm25Only = elasticsearchService.bm25Search(req.getKeyword(), accessible, 100);
         Set<Long> matchedDocIds = bm25Only.stream().map(ChunkHitVO::getDocId).collect(Collectors.toSet());
         if (matchedDocIds.isEmpty()) {

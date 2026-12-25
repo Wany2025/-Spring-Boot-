@@ -6,15 +6,19 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/',
     component: () => import('@/views/Layout.vue'),
-    redirect: '/spaces',
+    redirect: '/home',
     children: [
+      { path: 'home', name: 'Home', component: () => import('@/views/Home.vue') },
       { path: 'spaces', name: 'SpaceList', component: () => import('@/views/SpaceList.vue') },
       { path: 'spaces/:id', name: 'SpaceDetail', component: () => import('@/views/SpaceDetail.vue') },
       { path: 'documents/:id/edit', name: 'DocEditor', component: () => import('@/views/DocEditor.vue') },
       { path: 'documents/:id', name: 'DocDetail', component: () => import('@/views/DocDetail.vue') },
       { path: 'search', name: 'Search', component: () => import('@/views/SearchResult.vue') },
       { path: 'rag', name: 'Rag', component: () => import('@/views/RagChat.vue') },
-      { path: 'profile', name: 'Profile', component: () => import('@/views/Profile.vue') }
+      { path: 'profile', name: 'Profile', component: () => import('@/views/Profile.vue') },
+      { path: 'favorites', name: 'Favorites', component: () => import('@/views/Favorites.vue') },
+      { path: 'admin', name: 'AdminDashboard', component: () => import('@/views/admin/Dashboard.vue'), meta: { requiresAdmin: true } },
+      { path: 'admin/users', name: 'AdminUsers', component: () => import('@/views/admin/Users.vue'), meta: { requiresAdmin: true } }
     ]
   }
 ]
@@ -31,7 +35,11 @@ router.beforeEach((to) => {
     return { name: 'Login' }
   }
   if (to.name === 'Login' && store.isLoggedIn()) {
-    return { name: 'SpaceList' }
+    return { name: 'Home' }
+  }
+  // 后台管理路由：非 ADMIN 直接送回首页
+  if (to.meta?.requiresAdmin && store.user?.role !== 'ADMIN') {
+    return { name: 'Home' }
   }
   return true
 })
