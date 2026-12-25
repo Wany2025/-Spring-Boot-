@@ -4,14 +4,28 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.kb.common.PageResult;
 import com.example.kb.common.exception.BusinessException;
+import com.example.kb.config.properties.MinioProperties;
 import com.example.kb.dto.AdminDashboardVO;
 import com.example.kb.dto.AdminUserVO;
+import com.example.kb.entity.BrowseLog;
+import com.example.kb.entity.Department;
 import com.example.kb.entity.Document;
+import com.example.kb.entity.DownloadLog;
+import com.example.kb.entity.RagMessage;
 import com.example.kb.entity.Space;
 import com.example.kb.entity.User;
+import com.example.kb.mapper.BrowseLogMapper;
+import com.example.kb.mapper.DepartmentMapper;
 import com.example.kb.mapper.DocumentMapper;
+import com.example.kb.mapper.DownloadLogMapper;
+import com.example.kb.mapper.RagMessageMapper;
 import com.example.kb.mapper.SpaceMapper;
 import com.example.kb.mapper.UserMapper;
+import io.minio.MinioClient;
+import io.minio.BucketExistsArgs;
+import io.minio.ListObjectsArgs;
+import io.minio.Result;
+import io.minio.messages.Item;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -31,7 +45,14 @@ public class AdminService {
     private final UserMapper userMapper;
     private final SpaceMapper spaceMapper;
     private final DocumentMapper documentMapper;
+    private final DepartmentMapper departmentMapper;
+    private final RagMessageMapper ragMessageMapper;
+    private final BrowseLogMapper browseLogMapper;
+    private final DownloadLogMapper downloadLogMapper;
     private final PasswordEncoder passwordEncoder;
+    private final ElasticsearchClientHolder esHolder;
+    private final MinioClient minioClient;
+    private final MinioProperties minioProps;
 
     // ============ Dashboard ============
 
@@ -41,12 +62,20 @@ public class AdminService {
         vo.setSpaceCount(spaceMapper.selectCount(null));
         vo.setDocCount(documentMapper.selectCount(null));
 
-        // 总浏览量
+        // 总浏览量 / 总下载量
         List<Document> allDocs = documentMapper.selectList(null);
         int totalBrowse = allDocs.stream()
                 .mapToInt(d -> d.getBrowseCount() == null ? 0 : d.getBrowseCount())
                 .sum();
+        int totalDownload = allDocs.stream()
+                .mapToInt(d -> d.getDownloadCount() == null ? 0 : d.getDownloadCount())
+                .sum();
         vo.setTotalBrowseCount(totalBrowse);
+        vo.setTotalDownloadCount(totalDownload);
+
+        // RAG AI 问答次数
+        vo.setAiSearchCount(ragMessageMapper.selectCount(
+                new LambdaQueryWrapper<RagMessage>().eq(RagMessage::getRole, "user")));
 
         // 近 7 天新增文档
         LocalDateTime weekAgo = LocalDateTime.now().minusDays(7);
@@ -59,43 +88,172 @@ public class AdminService {
 
         // 近 7 天趋势
         vo.setDocTrend7d(buildDocTrend());
+        vo.setAiSearchTrend7d(buildAiSearchTrend());
+        vo.setBrowseTrend7d(buildBrowseTrend());
+        vo.setDownloadTrend7d(buildDownloadTrend());
 
         // 热门关键词词云
         vo.setHotWords(buildHotWords());
 
+        // 部门人数占比
+        vo.setDeptDistribution(buildDeptDistribution());
+
+        // 文档贡献排行
+        vo.setContribRanking(buildContribRanking());
+
+        // 健康检查 + 存储容量
+        vo.setEsOk(checkEs());
+        vo.setMinioOk(checkMinio());
+        long[] storage = getMinioStorage();
+        vo.setStorageUsedBytes(storage[0]);
+        vo.setStorageUsedGB(Math.round(storage[0] / (1024.0 * 1024.0 * 1024.0) * 100.0) / 100.0);
+
         return vo;
     }
 
+    // ============ 趋势构建 ============
+
     private List<Map<String, Object>> buildDocTrend() {
+        return buildDailyTrend(day -> documentMapper.selectCount(
+                new LambdaQueryWrapper<Document>()
+                        .ge(Document::getCreateTime, day.atStartOfDay())
+                        .lt(Document::getCreateTime, day.plusDays(1).atStartOfDay())));
+    }
+
+    private List<Map<String, Object>> buildAiSearchTrend() {
+        return buildDailyTrend(day -> ragMessageMapper.selectCount(
+                new LambdaQueryWrapper<RagMessage>()
+                        .eq(RagMessage::getRole, "user")
+                        .ge(RagMessage::getCreateTime, day.atStartOfDay())
+                        .lt(RagMessage::getCreateTime, day.plusDays(1).atStartOfDay())));
+    }
+
+    private List<Map<String, Object>> buildBrowseTrend() {
+        return buildDailyTrend(day -> browseLogMapper.selectCount(
+                new LambdaQueryWrapper<BrowseLog>()
+                        .ge(BrowseLog::getCreateTime, day.atStartOfDay())
+                        .lt(BrowseLog::getCreateTime, day.plusDays(1).atStartOfDay())));
+    }
+
+    private List<Map<String, Object>> buildDownloadTrend() {
+        return buildDailyTrend(day -> downloadLogMapper.selectCount(
+                new LambdaQueryWrapper<DownloadLog>()
+                        .ge(DownloadLog::getCreateTime, day.atStartOfDay())
+                        .lt(DownloadLog::getCreateTime, day.plusDays(1).atStartOfDay())));
+    }
+
+    private List<Map<String, Object>> buildDailyTrend(java.util.function.Function<LocalDate, Long> countFn) {
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MM-dd");
         List<Map<String, Object>> result = new ArrayList<>();
         for (int i = 6; i >= 0; i--) {
             LocalDate day = LocalDate.now().minusDays(i);
-            LocalDateTime start = day.atStartOfDay();
-            LocalDateTime end = day.plusDays(1).atStartOfDay();
-            long count = documentMapper.selectCount(
-                    new LambdaQueryWrapper<Document>()
-                            .ge(Document::getCreateTime, start)
-                            .lt(Document::getCreateTime, end));
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("date", day.format(fmt));
-            m.put("count", count);
+            m.put("count", countFn.apply(day));
             result.add(m);
         }
         return result;
     }
 
-    /**
-     * 基于文档标题分词生成简易词云。
-     * 真实项目应接 ES term aggregation，这里直接从 MySQL 标题做简易分词。
-     */
+    // ============ 部门人数占比 ============
+
+    private List<Map<String, Object>> buildDeptDistribution() {
+        List<Department> depts = departmentMapper.selectList(null);
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Department dept : depts) {
+            long count = userMapper.selectCount(
+                    new LambdaQueryWrapper<User>().eq(User::getDeptId, dept.getId()));
+            if (count > 0) {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("name", dept.getName());
+                m.put("value", count);
+                result.add(m);
+            }
+        }
+        // 未分配部门的用户
+        long unassigned = userMapper.selectCount(
+                new LambdaQueryWrapper<User>().isNull(User::getDeptId));
+        if (unassigned > 0) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("name", "未分配");
+            m.put("value", unassigned);
+            result.add(m);
+        }
+        return result;
+    }
+
+    // ============ 文档贡献排行 ============
+
+    private List<Map<String, Object>> buildContribRanking() {
+        // 按 creatorId 分组统计文档数
+        List<Document> docs = documentMapper.selectList(
+                new LambdaQueryWrapper<Document>().select(Document::getCreatorId));
+        Map<Long, Integer> countByCreator = new HashMap<>();
+        for (Document d : docs) {
+            if (d.getCreatorId() != null) {
+                countByCreator.merge(d.getCreatorId(), 1, Integer::sum);
+            }
+        }
+        return countByCreator.entrySet().stream()
+                .sorted(Map.Entry.<Long, Integer>comparingByValue().reversed())
+                .limit(5)
+                .map(e -> {
+                    User u = userMapper.selectById(e.getKey());
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("name", u != null && u.getRealName() != null ? u.getRealName() : "未知用户");
+                    m.put("dept", u != null && u.getDeptId() != null
+                            ? Optional.ofNullable(departmentMapper.selectById(u.getDeptId()))
+                                .map(Department::getName).orElse("")
+                            : "");
+                    m.put("count", e.getValue());
+                    return m;
+                })
+                .collect(Collectors.toList());
+    }
+
+    // ============ 健康检查 + 存储 ============
+
+    private boolean checkEs() {
+        try {
+            return esHolder.ping();
+        } catch (Exception e) {
+            log.warn("ES 健康检查失败: {}", e.getMessage());
+            return false;
+        }
+    }
+
+    private boolean checkMinio() {
+        try {
+            return minioClient.bucketExists(
+                    BucketExistsArgs.builder().bucket(minioProps.getBucket()).build());
+        } catch (Exception e) {
+            log.warn("MinIO 健康检查失败: {}", e.getMessage());
+            return false;
+        }
+    }
+
+    private long[] getMinioStorage() {
+        try {
+            long totalBytes = 0;
+            for (Result<Item> r : minioClient.listObjects(
+                    ListObjectsArgs.builder().bucket(minioProps.getBucket()).recursive(true).build())) {
+                totalBytes += r.get().size();
+            }
+            return new long[]{totalBytes};
+        } catch (Exception e) {
+            log.warn("获取 MinIO 存储用量失败: {}", e.getMessage());
+            return new long[]{0};
+        }
+    }
+
+    // ============ 热门关键词 ============
+
     private List<Map<String, Object>> buildHotWords() {
         List<Document> docs = documentMapper.selectList(
                 new LambdaQueryWrapper<Document>()
                         .select(Document::getTitle)
                         .orderByDesc(Document::getBrowseCount)
                         .last("limit 200"));
-        // 简易分词：按空格/标点切
         Map<String, Integer> freq = new HashMap<>();
         for (Document d : docs) {
             if (d.getTitle() == null) continue;
@@ -184,10 +342,14 @@ public class AdminService {
         vo.setUsername(u.getUsername());
         vo.setRealName(u.getRealName());
         vo.setEmail(u.getEmail());
-        // 兜底：老用户 avatar 为空时回退到默认头像
         vo.setAvatar(u.getAvatar() == null || u.getAvatar().isBlank()
                 ? "/images/default-avatar.png" : u.getAvatar());
         vo.setRole(u.getRole());
+        vo.setDeptId(u.getDeptId());
+        if (u.getDeptId() != null) {
+            Department dept = departmentMapper.selectById(u.getDeptId());
+            if (dept != null) vo.setDeptName(dept.getName());
+        }
         vo.setStatus(u.getStatus());
         vo.setCreateTime(u.getCreateTime());
         vo.setUpdateTime(u.getUpdateTime());

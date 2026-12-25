@@ -42,6 +42,7 @@ public class ProfileService {
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final StorageService storageService;
+    private final AuthService authService;
 
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("MM-dd");
 
@@ -221,7 +222,7 @@ public class ProfileService {
         if (realName != null && !realName.isBlank()) u.setRealName(realName);
         if (email != null) u.setEmail(email);
         userMapper.updateById(u);
-        return AuthService.toVO(u);
+        return authService.toVO(u);
     }
 
     /**

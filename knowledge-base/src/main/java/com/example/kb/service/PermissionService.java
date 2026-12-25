@@ -8,9 +8,11 @@ import com.example.kb.config.CaffeineConfig;
 import com.example.kb.entity.Document;
 import com.example.kb.entity.Space;
 import com.example.kb.entity.SpaceMember;
+import com.example.kb.entity.User;
 import com.example.kb.mapper.DocumentMapper;
 import com.example.kb.mapper.SpaceMapper;
 import com.example.kb.mapper.SpaceMemberMapper;
+import com.example.kb.mapper.UserMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
@@ -30,6 +32,7 @@ public class PermissionService {
     private final SpaceMapper spaceMapper;
     private final SpaceMemberMapper spaceMemberMapper;
     private final DocumentMapper documentMapper;
+    private final UserMapper userMapper;
     private final CacheManager cacheManager;
 
 
@@ -42,6 +45,9 @@ public class PermissionService {
             spaceMapper.selectList(null).forEach(s -> ids.add(s.getId()));
             return List.copyOf(ids);
         }
+        // 当前用户的部门（用于 DEPT 类型空间判断）
+        User user = userMapper.selectById(userId);
+        Long deptId = user == null ? null : user.getDeptId();
         // 自己创建的空间
         spaceMapper.selectList(new LambdaQueryWrapper<Space>().eq(Space::getOwnerId, userId))
                 .forEach(s -> ids.add(s.getId()));
@@ -51,6 +57,19 @@ public class PermissionService {
         // 公开空间
         spaceMapper.selectList(new LambdaQueryWrapper<Space>().eq(Space::getVisibility, VisibilityEnum.PUBLIC.getCode()))
                 .forEach(s -> ids.add(s.getId()));
+        // 部门内空间
+        // - OWNER（空间主）：能看所有部门的 DEPT 空间
+        // - 其它角色：只能看自己部门的 DEPT 空间
+        if (RoleEnum.OWNER.name().equals(role)) {
+            spaceMapper.selectList(new LambdaQueryWrapper<Space>()
+                            .eq(Space::getVisibility, VisibilityEnum.DEPT.getCode()))
+                    .forEach(s -> ids.add(s.getId()));
+        } else if (deptId != null) {
+            spaceMapper.selectList(new LambdaQueryWrapper<Space>()
+                            .eq(Space::getVisibility, VisibilityEnum.DEPT.getCode())
+                            .eq(Space::getDeptId, deptId))
+                    .forEach(s -> ids.add(s.getId()));
+        }
         return List.copyOf(ids);
     }
 
@@ -89,6 +108,17 @@ public class PermissionService {
         if (RoleEnum.ADMIN.name().equals(role)) return true;
         if (space.getOwnerId().equals(userId)) return true;
         if (VisibilityEnum.PUBLIC.getCode() == space.getVisibility()) return true;
+        // DEPT 类型空间：OWNER 能看所有部门；其它人仅同部门可读
+        if (VisibilityEnum.DEPT.getCode() == space.getVisibility()
+                && space.getDeptId() != null) {
+            if (RoleEnum.OWNER.name().equals(role)) {
+                return true;
+            }
+            User user = userMapper.selectById(userId);
+            if (user != null && space.getDeptId().equals(user.getDeptId())) {
+                return true;
+            }
+        }
         Long count = spaceMemberMapper.selectCount(
                 new LambdaQueryWrapper<SpaceMember>()
                         .eq(SpaceMember::getSpaceId, space.getId())

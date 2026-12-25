@@ -24,8 +24,8 @@ public class UserController {
  * @return 返回包含用户列表的结果对象
  */
     @GetMapping
-    public Result<List<UserVO>> search(@RequestParam(required = false) String keyword) {
-    // 调用userService的searchByKeyword方法进行搜索，并返回结果
-        return Result.ok(userService.searchByKeyword(keyword));
+    public Result<List<UserVO>> search(@RequestParam(required = false) String keyword,
+                                       @RequestParam(required = false) Long deptId) {
+        return Result.ok(userService.searchByKeyword(keyword, deptId));
     }
 }

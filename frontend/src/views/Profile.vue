@@ -59,6 +59,7 @@
             <div class="info-row"><span class="info-key">姓名</span><span class="info-val">{{ user?.realName || '—' }}</span></div>
             <div class="info-row"><span class="info-key">账号</span><span class="info-val">{{ user?.username || '—' }}</span></div>
             <div class="info-row"><span class="info-key">角色</span><span class="info-val">{{ roleText }}</span></div>
+            <div class="info-row"><span class="info-key">部门</span><span class="info-val">{{ user?.deptName || '未分配' }}</span></div>
             <div class="info-row"><span class="info-key">邮箱</span><span class="info-val">{{ user?.email || '未设置' }}</span></div>
           </div>
           <el-divider />

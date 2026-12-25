@@ -32,6 +32,7 @@ public class DocumentController {
     private final DocumentMapper documentMapper;
     private final PermissionService permissionService;
     private final StorageService storageService;
+    private final com.example.kb.mapper.DownloadLogMapper downloadLogMapper;
 
     @GetMapping
     public Result<PageResult<DocVO>> list(
@@ -102,7 +103,21 @@ public class DocumentController {
     public ResponseEntity<byte[]> download(@PathVariable Long id) {
         Document d = documentMapper.selectById(id);
         if (d == null) throw new BusinessException(404, "文档不存在");
-        permissionService.checkCanReadDoc(SecurityUtils.currentUserId(), SecurityUtils.currentRole(), d);
+        Long currentUserId = SecurityUtils.currentUserId();
+        permissionService.checkCanReadDoc(currentUserId, SecurityUtils.currentRole(), d);
+        // 下载次数 +1
+        d.setDownloadCount((d.getDownloadCount() == null ? 0 : d.getDownloadCount()) + 1);
+        documentMapper.updateById(d);
+        // 写入下载日志
+        try {
+            com.example.kb.entity.DownloadLog logEntry = new com.example.kb.entity.DownloadLog();
+            logEntry.setDocId(id);
+            logEntry.setUserId(currentUserId);
+            logEntry.setCreateTime(java.time.LocalDateTime.now());
+            downloadLogMapper.insert(logEntry);
+        } catch (Exception e) {
+            // 日志写入失败不影响下载
+        }
         try {
             byte[] bytes;
             String filename;

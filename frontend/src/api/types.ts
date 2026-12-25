@@ -19,6 +19,16 @@ export interface UserVO {
   email?: string
   avatar?: string
   role: string
+  deptId?: number
+  deptName?: string
+}
+
+export interface Department {
+  id: number
+  name: string
+  code?: string
+  leaderId?: number
+  createTime?: string
 }
 
 export interface LoginVO {
@@ -31,6 +41,8 @@ export interface SpaceVO {
   name: string
   description?: string
   visibility: number
+  deptId?: number
+  deptName?: string
   ownerId: number
   ownerName?: string
   memberCount?: number
@@ -90,10 +102,21 @@ export interface AdminDashboardVO {
   spaceCount: number
   docCount: number
   totalBrowseCount: number
+  totalDownloadCount: number
+  aiSearchCount: number
   newDocs7d: number
   failedIndexDocs: number
+  storageUsedGB: number
+  storageUsedBytes: number
   docTrend7d: { date: string; count: number }[]
+  aiSearchTrend7d: { date: string; count: number }[]
+  browseTrend7d: { date: string; count: number }[]
+  downloadTrend7d: { date: string; count: number }[]
   hotWords: { name: string; value: number }[]
+  deptDistribution: { name: string; value: number }[]
+  contribRanking: { name: string; dept: string; count: number }[]
+  esOk: boolean
+  minioOk: boolean
 }
 
 export interface AdminUserVO {
@@ -103,6 +126,8 @@ export interface AdminUserVO {
   email?: string
   avatar?: string
   role: string
+  deptId?: number
+  deptName?: string
   status: number
   createTime?: string
   updateTime?: string

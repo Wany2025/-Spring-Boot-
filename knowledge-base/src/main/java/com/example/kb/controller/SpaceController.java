@@ -34,7 +34,7 @@ public class SpaceController {
 
     @PostMapping
     public Result<SpaceVO> create(@Valid @RequestBody SpaceCreateRequest req) {
-        return Result.ok(spaceService.create(req, SecurityUtils.currentUserId()));
+        return Result.ok(spaceService.create(req, SecurityUtils.currentUserId(), SecurityUtils.currentRole()));
     }
 
     @PutMapping("/{id}")

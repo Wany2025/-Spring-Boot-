@@ -9,17 +9,37 @@ CREATE TABLE IF NOT EXISTS sys_user (
     email         VARCHAR(100),
     avatar        VARCHAR(255),
     role          VARCHAR(20)  NOT NULL DEFAULT 'MEMBER',
+    dept_id       BIGINT       DEFAULT NULL COMMENT '所属部门',
     status        TINYINT      NOT NULL DEFAULT 1,
     create_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     update_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     is_deleted    TINYINT      NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表';
 
+-- 兼容老库：如果 sys_user 已存在但没有 dept_id 列，补上（列已存在时会报错，靠 continue-on-error 跳过）
+ALTER TABLE sys_user ADD COLUMN dept_id BIGINT DEFAULT NULL COMMENT '所属部门';
+
+CREATE TABLE IF NOT EXISTS kb_department (
+    id            BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name          VARCHAR(64)  NOT NULL UNIQUE COMMENT '部门名',
+    code          VARCHAR(32)  UNIQUE COMMENT '部门编码',
+    leader_id     BIGINT       DEFAULT NULL COMMENT '部门负责人 user_id',
+    create_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='部门表';
+
+-- 初始部门数据（重复执行靠 name/code 唯一键跳过）
+INSERT INTO kb_department(name, code) VALUES
+  ('产品部', 'PRODUCT'),
+  ('技术部', 'TECH'),
+  ('设计部', 'DESIGN'),
+  ('运营部', 'OPERATION');
+
 CREATE TABLE IF NOT EXISTS kb_space (
     id            BIGINT AUTO_INCREMENT PRIMARY KEY,
     name          VARCHAR(200) NOT NULL,
     description   TEXT,
     visibility    TINYINT      NOT NULL DEFAULT 1 COMMENT '1私有 2部门内 3公开',
+    dept_id       BIGINT       DEFAULT NULL COMMENT 'DEPT 类型空间绑定的部门',
     owner_id      BIGINT       NOT NULL,
     create_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     update_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -27,6 +47,9 @@ CREATE TABLE IF NOT EXISTS kb_space (
     INDEX idx_owner (owner_id),
     INDEX idx_visibility (visibility)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='知识空间';
+
+-- 兼容老库：给 kb_space 补 dept_id 列（已存在时靠 continue-on-error 跳过）
+ALTER TABLE kb_space ADD COLUMN dept_id BIGINT DEFAULT NULL COMMENT 'DEPT 类型空间绑定的部门';
 
 CREATE TABLE IF NOT EXISTS kb_space_member (
     id            BIGINT AUTO_INCREMENT PRIMARY KEY,

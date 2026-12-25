@@ -150,19 +150,36 @@
     <el-dialog v-model="membersVisible" title="空间成员" width="520px">
       <p v-if="space?.visibility === 3" class="muted" style="margin: 0 0 12px">公开空间：企业内所有成员均可访问，无需单独添加。</p>
       <div v-if="canManage && space?.visibility !== 3" class="add-member">
-        <el-select
-          v-model="newMemberId"
-          filterable
-          remote
-          reserve-keyword
-          placeholder="搜索用户名添加成员"
-          :remote-method="searchUsers"
-          :loading="searching"
-          style="width: 300px"
-        >
-          <el-option v-for="u in userOptions" :key="u.id" :label="`${u.username} (${u.realName})`" :value="u.id" />
-        </el-select>
-        <el-button type="primary" :disabled="!newMemberId" @click="addMember">添加</el-button>
+        <el-input
+          v-model="searchKw"
+          :prefix-icon="Search"
+          placeholder="搜索姓名或用户名"
+          clearable
+          style="width: 260px; margin-bottom: 10px"
+          @input="onSearchInput"
+        />
+        <div class="candidate-list">
+          <div v-if="searching" class="muted" style="padding: 8px">搜索中...</div>
+          <div v-else-if="candidates.length === 0" class="muted" style="padding: 8px">没有可邀请的用户</div>
+          <div
+            v-for="u in candidates"
+            :key="u.id"
+            class="candidate-item"
+            :class="{ disabled: isAlreadyMember(u.id) }"
+            @click="pickCandidate(u)"
+          >
+            <el-avatar :size="28" :src="u.avatar || undefined">
+              {{ (u.realName || u.username || '?').charAt(0) }}
+            </el-avatar>
+            <span class="candidate-name">{{ u.realName || u.username }}</span>
+            <span class="muted" style="font-size: 12px">@{{ u.username }}</span>
+            <el-tag v-if="u.deptName" size="small" style="margin-left: auto">{{ u.deptName }}</el-tag>
+            <el-tag v-if="isAlreadyMember(u.id)" size="small" type="success" style="margin-left: auto">已加入</el-tag>
+          </div>
+        </div>
+        <div class="muted" style="font-size: 12px; margin-top: 8px">
+          {{ space?.visibility === 2 ? '部门内空间：仅可邀请本部门成员' : '私有空间：可邀请任意员工' }}
+        </div>
       </div>
       <el-table :data="members" style="margin-top: 12px">
         <el-table-column prop="username" label="用户名" />
@@ -206,7 +223,7 @@ import { ref, reactive, computed, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
-  ArrowLeft, Plus, Edit, Delete, User, Refresh, Document, Upload, View, Download, MoreFilled
+  ArrowLeft, Plus, Edit, Delete, User, Refresh, Document, Upload, Download, MoreFilled, Search, View
 } from '@element-plus/icons-vue'
 import { directoryApi, documentApi, spaceApi, userApi } from '@/api'
 import { downloadFile } from '@/api/request'
@@ -376,24 +393,56 @@ async function onDocCmd(cmd: string, row: DocVO) {
 // 成员
 const membersVisible = ref(false)
 const newMemberId = ref<number | null>(null)
-const userOptions = ref<UserVO[]>([])
+const searchKw = ref('')
+const candidates = ref<UserVO[]>([])
 const searching = ref(false)
-async function searchUsers(kw: string) {
-  if (!kw) return
+let searchTimer: number | undefined
+
+// 候选成员过滤规则：DEPT 空间只列本部门；PRIVATE 列所有
+function candidateDeptFilter(): number | undefined {
+  return space.value?.visibility === 2 ? space.value?.deptId ?? undefined : undefined
+}
+
+async function loadCandidates() {
   searching.value = true
   try {
-    userOptions.value = await userApi.search(kw)
+    candidates.value = await userApi.search(searchKw.value || undefined, candidateDeptFilter())
   } finally {
     searching.value = false
   }
 }
+
+function onSearchInput() {
+  if (searchTimer) window.clearTimeout(searchTimer)
+  searchTimer = window.setTimeout(loadCandidates, 300)
+}
+
+function isAlreadyMember(uid: number): boolean {
+  return members.value.some((m) => m.id === uid)
+}
+
+function pickCandidate(u: UserVO) {
+  if (isAlreadyMember(u.id)) return
+  newMemberId.value = u.id
+  addMember()
+}
+
 async function addMember() {
   if (!newMemberId.value) return
   await spaceApi.addMember(spaceId.value, newMemberId.value)
   ElMessage.success('已添加')
   newMemberId.value = null
-  loadSpace()
+  searchKw.value = ''
+  await loadSpace()
+  await loadCandidates()
 }
+
+watch(membersVisible, (v) => {
+  if (v && space.value?.visibility !== 3) {
+    searchKw.value = ''
+    loadCandidates()
+  }
+})
 async function removeMember(uid: number) {
   await ElMessageBox.confirm('确认移除该成员？', '提示', { type: 'warning' })
   await spaceApi.removeMember(spaceId.value, uid)
@@ -472,5 +521,22 @@ watch(() => route.fullPath, () => {
 .doc-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
 .doc-actions .el-button + .el-button { margin-left: 0; }
 .pager { margin-top: 16px; justify-content: flex-end; display: flex; }
-.add-member { display: flex; gap: 8px; align-items: center; }
+.add-member { display: block; }
+.candidate-list {
+  border: 1px solid var(--kb-border, #e5e7eb);
+  border-radius: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.candidate-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.candidate-item:hover { background-color: var(--kb-primary-light-9, #f0f5ff); }
+.candidate-item.disabled { opacity: 0.55; cursor: not-allowed; }
+.candidate-name { font-weight: 500; color: var(--kb-ink, #1f2937); }
 </style>

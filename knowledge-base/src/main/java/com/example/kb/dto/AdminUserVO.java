@@ -12,6 +12,8 @@ public class AdminUserVO {
     private String email;
     private String avatar;
     private String role;      // ADMIN / OWNER / MEMBER
+    private Long deptId;
+    private String deptName;
     private Integer status;   // 1 启用 0 禁用
     private LocalDateTime createTime;
     private LocalDateTime updateTime;

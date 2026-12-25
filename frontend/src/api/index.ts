@@ -4,6 +4,7 @@ import type {
   AdminDashboardVO,
   AdminUserVO,
   ConversationVO,
+  Department,
   DocDetailVO,
   DocVersionVO,
   DocVO,
@@ -29,14 +30,14 @@ export const authApi = {
 }
 
 export const userApi = {
-  search: (keyword?: string) =>
-    request.get<any, UserVO[]>('/users', { params: { keyword } })
+  search: (keyword?: string, deptId?: number) =>
+    request.get<any, UserVO[]>('/users', { params: { keyword, deptId } })
 }
 
 export const spaceApi = {
   list: () => request.get<any, SpaceVO[]>('/spaces'),
   detail: (id: number) => request.get<any, SpaceVO>(`/spaces/${id}`),
-  create: (data: { name: string; description?: string; visibility: number }) =>
+  create: (data: { name: string; description?: string; visibility: number; deptId?: number }) =>
     request.post<any, SpaceVO>('/spaces', data),
   update: (id: number, data: { name?: string; description?: string; visibility?: number }) =>
     request.put<any, SpaceVO>(`/spaces/${id}`, data),
@@ -131,5 +132,20 @@ export const adminApi = {
   resetUserPassword: (id: number, newPassword: string) =>
     request.post<any, void>(`/admin/users/${id}/reset-password`, { newPassword }),
   updateUserRole: (id: number, role: string) =>
-    request.post<any, void>(`/admin/users/${id}/role`, { role })
+    request.post<any, void>(`/admin/users/${id}/role`, { role }),
+  updateUserDept: (id: number, deptId: number | null) =>
+    request.post<any, void>(`/admin/users/${id}/dept`, { deptId }),
+
+  // 部门管理（管理员）
+  listDepartments: () => request.get<any, Department[]>('/admin/departments'),
+  createDepartment: (name: string, code?: string) =>
+    request.post<any, Department>('/admin/departments', { name, code }),
+  updateDepartment: (id: number, name?: string, code?: string) =>
+    request.put<any, void>(`/admin/departments/${id}`, { name, code }),
+  deleteDepartment: (id: number) => request.delete<any, void>(`/admin/departments/${id}`)
+}
+
+// 普通登录用户拉部门列表（创建"部门内"空间时选部门用）
+export const departmentApi = {
+  list: () => request.get<any, Department[]>('/departments')
 }

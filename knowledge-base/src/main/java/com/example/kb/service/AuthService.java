@@ -7,7 +7,9 @@ import com.example.kb.dto.LoginRequest;
 import com.example.kb.dto.LoginVO;
 import com.example.kb.dto.RegisterRequest;
 import com.example.kb.dto.UserVO;
+import com.example.kb.entity.Department;
 import com.example.kb.entity.User;
+import com.example.kb.mapper.DepartmentMapper;
 import com.example.kb.mapper.UserMapper;
 import com.example.kb.security.JwtUtil;
 import com.example.kb.security.LoginUser;
@@ -23,6 +25,7 @@ public class AuthService {
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final DepartmentMapper departmentMapper;
 
     public LoginVO login(LoginRequest req) {
         User user = userMapper.selectOne(
@@ -64,7 +67,7 @@ public class AuthService {
         return toVO(loginUser.getUser());
     }
 
-    public static UserVO toVO(User user) {
+    public UserVO toVO(User user) {
         UserVO vo = new UserVO();
         vo.setId(user.getId());
         vo.setUsername(user.getUsername());
@@ -74,6 +77,13 @@ public class AuthService {
         vo.setAvatar(user.getAvatar() == null || user.getAvatar().isBlank()
                 ? DEFAULT_AVATAR : user.getAvatar());
         vo.setRole(user.getRole());
+        // 部门信息
+        vo.setDeptId(user.getDeptId());
+        if (user.getDeptId() != null) {
+            Department dept = departmentMapper.selectById(user.getDeptId());
+            if (dept != null) vo.setDeptName(dept.getName());
+        }
         return vo;
     }
 }
+

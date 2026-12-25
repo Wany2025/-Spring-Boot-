@@ -23,6 +23,7 @@
           <div class="card-head">
             <span class="card-icon"><el-icon :size="21"><FolderOpened /></el-icon></span>
             <el-tag size="small" :type="visType(sp.visibility)">{{ visText(sp.visibility) }}</el-tag>
+            <el-tag v-if="sp.visibility === 2 && sp.deptName" size="small" type="info">{{ sp.deptName }}</el-tag>
           </div>
           <div class="card-title">{{ sp.name }}</div>
           <div class="card-desc">{{ sp.description || '暂无描述' }}</div>
@@ -50,8 +51,15 @@
           <el-radio-group v-model="form.visibility">
             <el-radio :value="1">私有</el-radio>
             <el-radio :value="2">部门内</el-radio>
-            <el-radio :value="3">公开</el-radio>
+            <el-radio v-if="isAdminOrOwner" :value="3">公开</el-radio>
           </el-radio-group>
+          <div v-if="!isAdminOrOwner" class="form-hint">普通员工仅可创建私有或部门内空间</div>
+        </el-form-item>
+        <el-form-item v-if="form.visibility === 2" label="所属部门" required>
+          <el-select v-model="form.deptId" placeholder="选择部门" style="width: 100%" :disabled="!isAdminOrOwner">
+            <el-option v-for="d in deptOptions" :key="d.id" :label="d.name" :value="d.id" />
+          </el-select>
+          <div v-if="!isAdminOrOwner" class="form-hint">普通员工仅可创建自己部门的空间</div>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -67,13 +75,21 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Search, Plus, FolderOpened, User, UserFilled, Document } from '@element-plus/icons-vue'
-import { spaceApi } from '@/api'
-import type { SpaceVO } from '@/api/types'
+import { spaceApi, departmentApi } from '@/api'
+import type { SpaceVO, Department } from '@/api/types'
+import { useUserStore } from '@/stores/user'
 
 const router = useRouter()
+const store = useUserStore()
 const loading = ref(false)
 const list = ref<SpaceVO[]>([])
 const filter = ref('')
+
+// 当前用户角色：ADMIN / OWNER 可创建公开空间 + 选任意部门；MEMBER 受限
+const isAdminOrOwner = computed(() => {
+  const r = store.user?.role
+  return r === 'ADMIN' || r === 'OWNER'
+})
 
 const filtered = computed(() =>
   filter.value ? list.value.filter((s) => s.name.includes(filter.value)) : list.value
@@ -95,18 +111,46 @@ function enter(id: number) {
 
 const createVisible = ref(false)
 const submitting = ref(false)
-const form = reactive({ name: '', description: '', visibility: 3 })
+const form = reactive({ name: '', description: '', visibility: 3, deptId: undefined as number | undefined })
+const departments = ref<Department[]>([])
+
+// 普通员工只能选自己的部门；管理员/空间主可以选所有部门
+const deptOptions = computed(() => {
+  if (isAdminOrOwner.value) return departments.value
+  const myDeptId = store.user?.deptId
+  return departments.value.filter((d) => d.id === myDeptId)
+})
+
+async function loadDepts() {
+  try {
+    departments.value = await departmentApi.list()
+  } catch {
+    departments.value = []
+  }
+}
+onMounted(() => { load(); loadDepts() })
+
 function openCreate() {
   form.name = ''
   form.description = ''
-  form.visibility = 3
+  // 普通员工默认选"私有"；管理员/空间主默认选"公开"
+  form.visibility = isAdminOrOwner.value ? 3 : 1
+  // 普通员工选 DEPT 时自动填自己部门
+  const myDeptId = store.user?.deptId
+  form.deptId = myDeptId
   createVisible.value = true
 }
 async function doCreate() {
   if (!form.name.trim()) return ElMessage.warning('请输入空间名称')
+  if (form.visibility === 2 && !form.deptId) return ElMessage.warning('部门内空间必须选择所属部门')
   submitting.value = true
   try {
-    await spaceApi.create(form)
+    await spaceApi.create({
+      name: form.name,
+      description: form.description,
+      visibility: form.visibility,
+      deptId: form.visibility === 2 ? form.deptId : undefined
+    })
     ElMessage.success('创建成功')
     createVisible.value = false
     await load()
@@ -139,9 +183,16 @@ function visType(v: number): 'danger' | 'warning' | 'success' {
 }
 .card-head {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: center;
+  gap: 8px;
   margin-bottom: 14px;
+}
+.form-hint {
+  font-size: 12px;
+  color: var(--kb-muted, #8892a6);
+  margin-top: 4px;
+  line-height: 1.4;
 }
 .card-icon {
   width: 40px;

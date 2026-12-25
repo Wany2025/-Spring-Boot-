@@ -10,4 +10,6 @@ public class UserVO {
     private String email;
     private String avatar;
     private String role;
+    private Long deptId;
+    private String deptName;
 }

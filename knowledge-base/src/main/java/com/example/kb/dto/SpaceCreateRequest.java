@@ -11,4 +11,6 @@ public class SpaceCreateRequest {
     private String description;
     @NotNull(message = "可见性不能为空")
     private Integer visibility;
+    // 仅当 visibility=2 (DEPT) 时必填
+    private Long deptId;
 }

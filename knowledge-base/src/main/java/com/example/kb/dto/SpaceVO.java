@@ -10,6 +10,8 @@ public class SpaceVO {
     private String name;
     private String description;
     private Integer visibility;
+    private Long deptId;
+    private String deptName;
     private Long ownerId;
     private String ownerName;
     private Long memberCount;

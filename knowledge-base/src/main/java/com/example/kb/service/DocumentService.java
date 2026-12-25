@@ -39,6 +39,8 @@ public class DocumentService {
     private final StorageService storageService;
     private final TagService tagService;
     private final ProfileService profileService;
+    private final BrowseLogMapper browseLogMapper;
+    private final DownloadLogMapper downloadLogMapper;
 
     /** 允许上传解析的文件扩展名白名单（Tika 可解析的常见办公/文本格式） */
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of(
@@ -133,6 +135,16 @@ public class DocumentService {
                 .eq(Document::getId, id)
                 .setSql("browse_count = IFNULL(browse_count, 0) + 1"));
         d.setBrowseCount(browseCount);
+        // 写入浏览日志（失败不影响主流程）
+        try {
+            BrowseLog logEntry = new BrowseLog();
+            logEntry.setDocId(id);
+            logEntry.setUserId(userId);
+            logEntry.setCreateTime(LocalDateTime.now());
+            browseLogMapper.insert(logEntry);
+        } catch (Exception e) {
+            log.warn("记录浏览日志失败 docId={}: {}", id, e.getMessage());
+        }
         // 记录个人阅读足迹（用于个人中心"我的足迹"），失败不影响主流程
         try {
             profileService.recordFootprint(userId, id);

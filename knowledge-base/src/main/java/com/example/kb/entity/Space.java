@@ -17,6 +17,7 @@ public class Space {
     private String name;
     private String description;
     private Integer visibility;
+    private Long deptId;
     private Long ownerId;
 
     private LocalDateTime createTime;

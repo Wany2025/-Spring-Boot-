@@ -55,6 +55,10 @@
               <el-icon :size="16"><UserFilled /></el-icon>
               <span>用户管理</span>
             </el-menu-item>
+            <el-menu-item index="/admin/departments" @click="router.push('/admin/departments')">
+              <el-icon :size="16"><OfficeBuilding /></el-icon>
+              <span>部门管理</span>
+            </el-menu-item>
           </el-sub-menu>
         </el-menu>
       </nav>
@@ -128,7 +132,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   Collection, FolderOpened, ChatDotRound, Search, Lock,
   ArrowRight, ArrowDown, SwitchButton, Fold, Expand, User, Star, House,
-  Setting, DataAnalysis, UserFilled
+  Setting, DataAnalysis, UserFilled, OfficeBuilding
 } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 
@@ -159,6 +163,7 @@ const activeNav = computed(() => {
   const p = route.path
   if (p.startsWith('/home')) return '/home'
   if (p.startsWith('/admin/users')) return '/admin/users'
+  if (p.startsWith('/admin/departments')) return '/admin/departments'
   if (p.startsWith('/admin')) return '/admin'
   if (p.startsWith('/favorites')) return '/favorites'
   if (p.startsWith('/profile')) return '/profile'
@@ -180,6 +185,7 @@ const pageName = computed(() => {
   if (name === 'Favorites') return '我的收藏'
   if (name === 'AdminDashboard') return '数据总览'
   if (name === 'AdminUsers') return '用户管理'
+  if (name === 'AdminDepartments') return '部门管理'
   return '概览'
 })
 const avatarText = computed(() => (store.user?.realName || store.user?.username || '?').charAt(0).toUpperCase())

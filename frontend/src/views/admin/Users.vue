@@ -30,6 +30,19 @@
           </template>
         </el-table-column>
         <el-table-column prop="email" label="邮箱" min-width="180" />
+        <el-table-column label="部门" width="160">
+          <template #default="{ row }">
+            <el-select
+              v-model="row.deptId"
+              size="small"
+              placeholder="未分配"
+              clearable
+              @change="onChangeDept(row)"
+            >
+              <el-option v-for="d in departments" :key="d.id" :label="d.name" :value="d.id" />
+            </el-select>
+          </template>
+        </el-table-column>
         <el-table-column label="角色" width="120">
           <template #default="{ row }">
             <el-select v-model="row.role" size="small" :disabled="isCurrentUser(row)" @change="onChangeRole(row)">
@@ -76,12 +89,13 @@ import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 import { adminApi } from '@/api'
-import type { AdminUserVO } from '@/api/types'
+import type { AdminUserVO, Department } from '@/api/types'
 import { useUserStore } from '@/stores/user'
 
 const store = useUserStore()
 const keyword = ref('')
 const list = ref<AdminUserVO[]>([])
+const departments = ref<Department[]>([])
 const loading = ref(false)
 const page = ref(1)
 const size = ref(10)
@@ -143,7 +157,27 @@ async function onChangeRole(row: AdminUserVO) {
   }
 }
 
-onMounted(() => load())
+async function onChangeDept(row: AdminUserVO) {
+  try {
+    await adminApi.updateUserDept(row.id, row.deptId ?? null)
+    ElMessage.success('部门已更新')
+    const d = departments.value.find((x) => x.id === row.deptId)
+    row.deptName = d?.name
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '更新失败')
+    load()
+  }
+}
+
+async function loadDepts() {
+  try {
+    departments.value = await adminApi.listDepartments()
+  } catch {
+    departments.value = []
+  }
+}
+
+onMounted(() => { loadDepts(); load() })
 </script>
 
 <style scoped>

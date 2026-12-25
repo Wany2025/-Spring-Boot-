@@ -25,6 +25,7 @@ public class Document {
     private Integer chunkCount;
     private Integer esIndexed;
     private Integer browseCount;
+    private Integer downloadCount;
     private Long creatorId;
 
     private LocalDateTime createTime;
