@@ -88,5 +88,50 @@ public class AdminController {
         departmentService.delete(id);
         return Result.ok();
     }
+
+    // ============ 登录日志 ============
+
+    @GetMapping("/login-logs")
+    public Result<PageResult<Map<String, Object>>> loginLogs(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String username,
+            @RequestParam(required = false) Integer status) {
+        return Result.ok(adminService.listLoginLogs(page, size, username, status));
+    }
+
+    // ============ 空间管理 ============
+
+    @GetMapping("/spaces")
+    public Result<PageResult<Map<String, Object>>> listSpaces(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String keyword) {
+        return Result.ok(adminService.listAllSpaces(page, size, keyword));
+    }
+
+    @DeleteMapping("/spaces/{id}")
+    public Result<Void> deleteSpace(@PathVariable Long id) {
+        adminService.deleteSpaceCascade(id);
+        return Result.ok();
+    }
+
+    // ============ 文章管理 ============
+
+    @GetMapping("/documents")
+    public Result<PageResult<Map<String, Object>>> listDocuments(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Long spaceId,
+            @RequestParam(required = false) Long creatorId) {
+        return Result.ok(adminService.listAllDocuments(page, size, keyword, spaceId, creatorId));
+    }
+
+    @DeleteMapping("/documents/{id}")
+    public Result<Void> deleteDocument(@PathVariable Long id) {
+        adminService.deleteDocumentCascade(id);
+        return Result.ok();
+    }
 }
 

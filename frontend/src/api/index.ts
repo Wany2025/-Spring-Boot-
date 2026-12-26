@@ -142,7 +142,21 @@ export const adminApi = {
     request.post<any, Department>('/admin/departments', { name, code }),
   updateDepartment: (id: number, name?: string, code?: string) =>
     request.put<any, void>(`/admin/departments/${id}`, { name, code }),
-  deleteDepartment: (id: number) => request.delete<any, void>(`/admin/departments/${id}`)
+  deleteDepartment: (id: number) => request.delete<any, void>(`/admin/departments/${id}`),
+
+  // 登录日志
+  loginLogs: (page = 1, size = 20, username?: string, status?: number) =>
+    request.get<any, PageResult<any>>('/admin/login-logs', { params: { page, size, username, status } }),
+
+  // 空间管理
+  listSpaces: (page = 1, size = 10, keyword?: string) =>
+    request.get<any, PageResult<any>>('/admin/spaces', { params: { page, size, keyword } }),
+  deleteSpace: (id: number) => request.delete<any, void>(`/admin/spaces/${id}`),
+
+  // 文章管理
+  listDocuments: (page = 1, size = 10, keyword?: string, spaceId?: number, creatorId?: number) =>
+    request.get<any, PageResult<any>>('/admin/documents', { params: { page, size, keyword, spaceId, creatorId } }),
+  deleteDocument: (id: number) => request.delete<any, void>(`/admin/documents/${id}`)
 }
 
 // 普通登录用户拉部门列表（创建"部门内"空间时选部门用）

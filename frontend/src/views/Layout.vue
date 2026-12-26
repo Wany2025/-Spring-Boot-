@@ -59,6 +59,18 @@
               <el-icon :size="16"><OfficeBuilding /></el-icon>
               <span>部门管理</span>
             </el-menu-item>
+            <el-menu-item index="/admin/spaces" @click="router.push('/admin/spaces')">
+              <el-icon :size="16"><FolderOpened /></el-icon>
+              <span>空间管理</span>
+            </el-menu-item>
+            <el-menu-item index="/admin/documents" @click="router.push('/admin/documents')">
+              <el-icon :size="16"><Document /></el-icon>
+              <span>文章管理</span>
+            </el-menu-item>
+            <el-menu-item index="/admin/login-logs" @click="router.push('/admin/login-logs')">
+              <el-icon :size="16"><Tickets /></el-icon>
+              <span>登录日志</span>
+            </el-menu-item>
           </el-sub-menu>
         </el-menu>
       </nav>
@@ -132,7 +144,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   Collection, FolderOpened, ChatDotRound, Search, Lock,
   ArrowRight, ArrowDown, SwitchButton, Fold, Expand, User, Star, House,
-  Setting, DataAnalysis, UserFilled, OfficeBuilding
+  Setting, DataAnalysis, UserFilled, OfficeBuilding, Document, Tickets
 } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 
@@ -164,6 +176,9 @@ const activeNav = computed(() => {
   if (p.startsWith('/home')) return '/home'
   if (p.startsWith('/admin/users')) return '/admin/users'
   if (p.startsWith('/admin/departments')) return '/admin/departments'
+  if (p.startsWith('/admin/spaces')) return '/admin/spaces'
+  if (p.startsWith('/admin/documents')) return '/admin/documents'
+  if (p.startsWith('/admin/login-logs')) return '/admin/login-logs'
   if (p.startsWith('/admin')) return '/admin'
   if (p.startsWith('/favorites')) return '/favorites'
   if (p.startsWith('/profile')) return '/profile'

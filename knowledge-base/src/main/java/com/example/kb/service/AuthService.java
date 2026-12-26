@@ -8,36 +8,101 @@ import com.example.kb.dto.LoginVO;
 import com.example.kb.dto.RegisterRequest;
 import com.example.kb.dto.UserVO;
 import com.example.kb.entity.Department;
+import com.example.kb.entity.LoginLog;
 import com.example.kb.entity.User;
 import com.example.kb.mapper.DepartmentMapper;
+import com.example.kb.mapper.LoginLogMapper;
 import com.example.kb.mapper.UserMapper;
 import com.example.kb.security.JwtUtil;
 import com.example.kb.security.LoginUser;
 import com.example.kb.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AuthService {
 
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
     private final DepartmentMapper departmentMapper;
+    private final LoginLogMapper loginLogMapper;
 
     public LoginVO login(LoginRequest req) {
-        User user = userMapper.selectOne(
-                new LambdaQueryWrapper<User>().eq(User::getUsername, req.getUsername()));
-        if (user == null || !passwordEncoder.matches(req.getPassword(), user.getPassword())) {
-            throw new BusinessException(401, "用户名或密码错误");
+        LoginLog logEntry = new LoginLog();
+        logEntry.setUsername(req.getUsername());
+        logEntry.setCreateTime(LocalDateTime.now());
+        try {
+            HttpServletRequest request = currentRequest();
+            if (request != null) {
+                logEntry.setIp(resolveClientIp(request));
+                logEntry.setUserAgent(truncate(request.getHeader("User-Agent"), 255));
+            }
+        } catch (Exception ignore) { }
+
+        try {
+            User user = userMapper.selectOne(
+                    new LambdaQueryWrapper<User>().eq(User::getUsername, req.getUsername()));
+            if (user == null || !passwordEncoder.matches(req.getPassword(), user.getPassword())) {
+                logEntry.setStatus(0);
+                logEntry.setMsg("用户名或密码错误");
+                saveLog(logEntry);
+                throw new BusinessException(401, "用户名或密码错误");
+            }
+            if (user.getStatus() == null || user.getStatus() != 1) {
+                logEntry.setStatus(0);
+                logEntry.setMsg("账号已被禁用");
+                saveLog(logEntry);
+                throw new BusinessException(403, "账号已被禁用");
+            }
+            String token = jwtUtil.generate(user.getId(), user.getUsername(), user.getRole());
+            logEntry.setStatus(1);
+            logEntry.setMsg("登录成功");
+            saveLog(logEntry);
+            return new LoginVO(token, toVO(user));
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            logEntry.setStatus(0);
+            logEntry.setMsg("系统异常");
+            saveLog(logEntry);
+            throw e;
         }
-        if (user.getStatus() == null || user.getStatus() != 1) {
-            throw new BusinessException(403, "账号已被禁用");
+    }
+
+    private void saveLog(LoginLog entry) {
+        try {
+            loginLogMapper.insert(entry);
+        } catch (Exception e) {
+            log.warn("写入登录日志失败: {}", e.getMessage());
         }
-        String token = jwtUtil.generate(user.getId(), user.getUsername(), user.getRole());
-        return new LoginVO(token, toVO(user));
+    }
+
+    private static HttpServletRequest currentRequest() {
+        ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+        return attrs == null ? null : attrs.getRequest();
+    }
+
+    private static String resolveClientIp(HttpServletRequest request) {
+        String ip = request.getHeader("X-Forwarded-For");
+        if (ip != null && !ip.isBlank()) return ip.split(",")[0].trim();
+        ip = request.getHeader("X-Real-IP");
+        if (ip != null && !ip.isBlank()) return ip;
+        return request.getRemoteAddr();
+    }
+
+    private static String truncate(String s, int max) {
+        if (s == null) return null;
+        return s.length() <= max ? s : s.substring(0, max);
     }
 
     private static final String DEFAULT_AVATAR = "/images/default-avatar.png";

@@ -11,15 +11,19 @@ import com.example.kb.entity.BrowseLog;
 import com.example.kb.entity.Department;
 import com.example.kb.entity.Document;
 import com.example.kb.entity.DownloadLog;
+import com.example.kb.entity.LoginLog;
 import com.example.kb.entity.RagMessage;
 import com.example.kb.entity.Space;
+import com.example.kb.entity.SpaceMember;
 import com.example.kb.entity.User;
 import com.example.kb.mapper.BrowseLogMapper;
 import com.example.kb.mapper.DepartmentMapper;
 import com.example.kb.mapper.DocumentMapper;
 import com.example.kb.mapper.DownloadLogMapper;
+import com.example.kb.mapper.LoginLogMapper;
 import com.example.kb.mapper.RagMessageMapper;
 import com.example.kb.mapper.SpaceMapper;
+import com.example.kb.mapper.SpaceMemberMapper;
 import com.example.kb.mapper.UserMapper;
 import io.minio.MinioClient;
 import io.minio.BucketExistsArgs;
@@ -44,11 +48,13 @@ public class AdminService {
 
     private final UserMapper userMapper;
     private final SpaceMapper spaceMapper;
+    private final SpaceMemberMapper spaceMemberMapper;
     private final DocumentMapper documentMapper;
     private final DepartmentMapper departmentMapper;
     private final RagMessageMapper ragMessageMapper;
     private final BrowseLogMapper browseLogMapper;
     private final DownloadLogMapper downloadLogMapper;
+    private final LoginLogMapper loginLogMapper;
     private final PasswordEncoder passwordEncoder;
     private final ElasticsearchClientHolder esHolder;
     private final MinioClient minioClient;
@@ -354,5 +360,136 @@ public class AdminService {
         vo.setCreateTime(u.getCreateTime());
         vo.setUpdateTime(u.getUpdateTime());
         return vo;
+    }
+
+    // ============ 登录日志 ============
+
+    public PageResult<Map<String, Object>> listLoginLogs(int page, int size, String username, Integer status) {
+        LambdaQueryWrapper<LoginLog> wrapper = new LambdaQueryWrapper<LoginLog>()
+                .orderByDesc(LoginLog::getCreateTime);
+        if (username != null && !username.isBlank()) {
+            wrapper.like(LoginLog::getUsername, username);
+        }
+        if (status != null) {
+            wrapper.eq(LoginLog::getStatus, status);
+        }
+        Page<LoginLog> p = loginLogMapper.selectPage(new Page<>(page, size), wrapper);
+        List<Map<String, Object>> list = p.getRecords().stream().map(l -> {
+            Map<String, Object> m = new HashMap<>();
+            m.put("id", l.getId());
+            m.put("username", l.getUsername());
+            m.put("ip", l.getIp());
+            m.put("userAgent", l.getUserAgent());
+            m.put("status", l.getStatus());
+            m.put("msg", l.getMsg());
+            m.put("createTime", l.getCreateTime());
+            return m;
+        }).collect(Collectors.toList());
+        PageResult<Map<String, Object>> result = new PageResult<>();
+        result.setList(list);
+        result.setTotal(p.getTotal());
+        result.setPage((int) p.getCurrent());
+        result.setSize((int) p.getSize());
+        result.setPages(p.getPages());
+        return result;
+    }
+
+    // ============ 空间管理 ============
+
+    public PageResult<Map<String, Object>> listAllSpaces(int page, int size, String keyword) {
+        LambdaQueryWrapper<Space> wrapper = new LambdaQueryWrapper<Space>()
+                .orderByDesc(Space::getCreateTime);
+        if (keyword != null && !keyword.isBlank()) {
+            wrapper.and(w -> w.like(Space::getName, keyword).or().like(Space::getDescription, keyword));
+        }
+        Page<Space> p = spaceMapper.selectPage(new Page<>(page, size), wrapper);
+        List<Map<String, Object>> list = p.getRecords().stream().map(s -> {
+            Map<String, Object> m = new HashMap<>();
+            m.put("id", s.getId());
+            m.put("name", s.getName());
+            m.put("description", s.getDescription());
+            m.put("visibility", s.getVisibility());
+            m.put("deptId", s.getDeptId());
+            if (s.getDeptId() != null) {
+                Department dept = departmentMapper.selectById(s.getDeptId());
+                m.put("deptName", dept != null ? dept.getName() : "");
+            }
+            if (s.getOwnerId() != null) {
+                User owner = userMapper.selectById(s.getOwnerId());
+                m.put("ownerName", owner != null ? owner.getRealName() : "");
+            }
+            // 成员数
+            Long memberCount = spaceMemberMapper.selectCount(
+                    new LambdaQueryWrapper<SpaceMember>().eq(SpaceMember::getSpaceId, s.getId()));
+            m.put("memberCount", memberCount);
+            // 文档数
+            Long docCount = documentMapper.selectCount(
+                    new LambdaQueryWrapper<Document>().eq(Document::getSpaceId, s.getId()));
+            m.put("docCount", docCount);
+            m.put("createTime", s.getCreateTime());
+            return m;
+        }).collect(Collectors.toList());
+        PageResult<Map<String, Object>> result = new PageResult<>();
+        result.setList(list);
+        result.setTotal(p.getTotal());
+        result.setPage((int) p.getCurrent());
+        result.setSize((int) p.getSize());
+        result.setPages(p.getPages());
+        return result;
+    }
+
+    public void deleteSpaceCascade(Long spaceId) {
+        // 1. 删除空间内所有文档
+        documentMapper.delete(new LambdaQueryWrapper<Document>().eq(Document::getSpaceId, spaceId));
+        // 2. 删除空间成员关系
+        spaceMemberMapper.delete(new LambdaQueryWrapper<SpaceMember>().eq(SpaceMember::getSpaceId, spaceId));
+        // 3. 删除空间本身
+        spaceMapper.deleteById(spaceId);
+    }
+
+    // ============ 文章管理 ============
+
+    public PageResult<Map<String, Object>> listAllDocuments(int page, int size, String keyword, Long spaceId, Long creatorId) {
+        LambdaQueryWrapper<Document> wrapper = new LambdaQueryWrapper<Document>()
+                .orderByDesc(Document::getCreateTime);
+        if (keyword != null && !keyword.isBlank()) {
+            wrapper.like(Document::getTitle, keyword);
+        }
+        if (spaceId != null) {
+            wrapper.eq(Document::getSpaceId, spaceId);
+        }
+        if (creatorId != null) {
+            wrapper.eq(Document::getCreatorId, creatorId);
+        }
+        Page<Document> p = documentMapper.selectPage(new Page<>(page, size), wrapper);
+        List<Map<String, Object>> list = p.getRecords().stream().map(d -> {
+            Map<String, Object> m = new HashMap<>();
+            m.put("id", d.getId());
+            m.put("title", d.getTitle());
+            m.put("spaceId", d.getSpaceId());
+            if (d.getSpaceId() != null) {
+                Space sp = spaceMapper.selectById(d.getSpaceId());
+                m.put("spaceName", sp != null ? sp.getName() : "");
+            }
+            if (d.getCreatorId() != null) {
+                User c = userMapper.selectById(d.getCreatorId());
+                m.put("creatorName", c != null ? c.getRealName() : "");
+            }
+            m.put("browseCount", d.getBrowseCount());
+            m.put("downloadCount", d.getDownloadCount());
+            m.put("createTime", d.getCreateTime());
+            return m;
+        }).collect(Collectors.toList());
+        PageResult<Map<String, Object>> result = new PageResult<>();
+        result.setList(list);
+        result.setTotal(p.getTotal());
+        result.setPage((int) p.getCurrent());
+        result.setSize((int) p.getSize());
+        result.setPages(p.getPages());
+        return result;
+    }
+
+    public void deleteDocumentCascade(Long docId) {
+        documentMapper.deleteById(docId);
     }
 }

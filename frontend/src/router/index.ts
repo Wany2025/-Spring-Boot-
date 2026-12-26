@@ -19,7 +19,10 @@ const routes: RouteRecordRaw[] = [
       { path: 'favorites', name: 'Favorites', component: () => import('@/views/Favorites.vue') },
       { path: 'admin', name: 'AdminDashboard', component: () => import('@/views/admin/Dashboard.vue'), meta: { requiresAdmin: true } },
       { path: 'admin/users', name: 'AdminUsers', component: () => import('@/views/admin/Users.vue'), meta: { requiresAdmin: true } },
-      { path: 'admin/departments', name: 'AdminDepartments', component: () => import('@/views/admin/Departments.vue'), meta: { requiresAdmin: true } }
+      { path: 'admin/departments', name: 'AdminDepartments', component: () => import('@/views/admin/Departments.vue'), meta: { requiresAdmin: true } },
+      { path: 'admin/spaces', name: 'AdminSpaces', component: () => import('@/views/admin/Spaces.vue'), meta: { requiresAdmin: true } },
+      { path: 'admin/documents', name: 'AdminDocuments', component: () => import('@/views/admin/Documents.vue'), meta: { requiresAdmin: true } },
+      { path: 'admin/login-logs', name: 'AdminLoginLogs', component: () => import('@/views/admin/LoginLogs.vue'), meta: { requiresAdmin: true } }
     ]
   }
 ]
