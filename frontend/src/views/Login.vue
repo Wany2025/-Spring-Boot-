@@ -31,7 +31,7 @@
           </div>
         </div>
 
-        <div class="brand-bottom">© 2026 企业智能知识库系统 · 毕业设计 MVP</div>
+        <div class="brand-bottom">© 2026 企业智能知识库系统</div>
       </div>
     </section>
 
@@ -100,15 +100,6 @@
           </el-form-item>
           <el-button type="primary" :loading="loading" class="submit-btn" @click="onRegister">注 册</el-button>
         </el-form>
-
-        <div class="demo-box" v-if="activeTab === 'login'">
-          <div class="demo-title">演示账号 <span>密码均为 123</span></div>
-          <div class="demo-list">
-            <button v-for="d in demos" :key="d.user" @click="fillDemo(d.user)">
-              <strong>{{ d.user }}</strong><small>{{ d.role }}</small>
-            </button>
-          </div>
-        </div>
       </div>
       <div class="form-foot">权限范围内的内容才可检索与引用</div>
     </section>
@@ -132,11 +123,6 @@ const features = [
   { title: '混合检索', desc: '关键词 BM25 + 语义向量融合' },
   { title: '可信问答', desc: '权限过滤、片段引用、知识不足兜底' }
 ]
-const demos = [
-  { user: 'admin', role: '管理员' },
-  { user: 'owner', role: '空间主' },
-  { user: 'member', role: '成员' }
-]
 
 const activeTab = ref('login')
 const loading = ref(false)
@@ -154,11 +140,6 @@ const regRules: FormRules = {
   username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
   realName: [{ required: true, message: '请输入真实姓名', trigger: 'blur' }],
   password: [{ required: true, min: 3, message: '密码至少 3 位', trigger: 'blur' }]
-}
-
-function fillDemo(user: string) {
-  form.username = user
-  form.password = '123'
 }
 
 async function onSubmit() {
@@ -394,38 +375,6 @@ async function onRegister() {
 .submit-btn.el-button:hover { background: var(--kb-primary-hover); }
 .submit-btn:active { transform: scale(0.985); }
 
-.demo-box {
-  margin-top: var(--space-8);
-  padding: var(--space-4);
-  border: 1px solid var(--kb-border);
-  border-radius: var(--kb-radius);
-  background: var(--kb-surface-alt);
-}
-.demo-title { font-size: var(--type-caption); color: var(--kb-text); font-weight: 600; margin-bottom: var(--space-3); }
-.demo-title span { color: var(--kb-muted); font-weight: 400; margin-left: var(--space-2); }
-.demo-list { display: flex; gap: var(--space-2); }
-.demo-list button {
-  flex: 1;
-  min-height: 44px;
-  padding: var(--space-2);
-  border: 1px solid var(--kb-border);
-  border-radius: var(--kb-radius-sm);
-  background: var(--kb-surface);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  font-family: inherit;
-  cursor: pointer;
-  transition: border-color var(--dur-fast) var(--ease-standard),
-    background var(--dur-fast) var(--ease-standard),
-    transform var(--dur-fast) var(--ease-standard);
-}
-.demo-list button:hover { border-color: var(--kb-primary-light-5); background: var(--kb-primary-soft); }
-.demo-list button:active { transform: scale(0.97); }
-.demo-list strong { font-size: var(--type-caption); color: var(--kb-ink); font-weight: 600; }
-.demo-list small { font-size: var(--type-caption); color: var(--kb-muted); }
 .form-foot { margin-top: var(--space-8); font-size: var(--type-caption); color: var(--kb-faint); }
 
 @media (max-width: 960px) {

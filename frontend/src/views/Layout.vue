@@ -76,12 +76,11 @@
       </nav>
 
       <div class="side-foot">
-        <div class="side-note">
-          <el-icon :size="16"><Lock /></el-icon>
-          <span>检索结果按空间权限过滤</span>
+          <div class="side-note">
+            <el-icon :size="16"><Lock /></el-icon>
+            <span>检索结果按空间权限过滤</span>
+          </div>
         </div>
-        <div class="side-version">MVP v1.0 · 毕业设计</div>
-      </div>
     </aside>
 
     <div class="main-shell">
@@ -392,12 +391,6 @@ async function onCommand(cmd: string) {
   color: var(--kb-shell-muted);
   font-size: var(--type-caption);
   line-height: 1.5;
-}
-.side-version {
-  margin-top: var(--space-3);
-  padding: 0 var(--space-1);
-  font-size: var(--type-caption);
-  color: var(--kb-shell-muted);
 }
 
 .main-shell { flex: 1; min-width: 0; display: flex; flex-direction: column; }
